@@ -39,3 +39,12 @@ const sha = async s => crypto.createHash('sha256').update(s).digest('hex');
   assert.strictEqual((await P.who('1111', 'prod')).role, 'A');
   console.log('roles: OK');
 })().catch(e => { console.error(e); process.exit(1); });
+// wsl (Zhax, 08-12-2026): CQ 1 e CQ 2 — só Controlo de Qualidade
+{
+  const R2 = require('../js/roles.js');
+  assert.deepStrictEqual(R2.QC, ['Q1', 'Q2']);
+  assert.ok(R2.ALL.indexOf('Q1') >= 0 && R2.ALL.indexOf('Q2') >= 0);
+  assert.ok(R2.can('Q1', 'qc')); assert.ok(!R2.can('Q1', 'prod')); assert.ok(!R2.can('Q2', 'top')); assert.ok(!R2.can('Q2', 'settings'));
+  assert.strictEqual(R2.title('Q2', 'pt'), 'CQ 2'); assert.strictEqual(R2.title('Q1', 'en'), 'QC 1');
+  console.log('roles QC OK');
+}

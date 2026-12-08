@@ -7,12 +7,12 @@
   'use strict';
   const T = {
     pt: { title: 'Paragens', newStop: 'Nova paragem', kind: 'Tipo', code: 'Código (Downtime Codes v3)', line: 'Linha / local', equipment: 'Equipamento',
-      start: 'Início', end: 'Fim', dur: 'Duração (min)', desc: 'O que aconteceu', action: 'Intervenção feita', cons: 'Consumíveis usados', comments: 'Comentários',
+      byKind: 'Duração total por tipo', count: 'N.º', total: 'Total', start: 'Início', end: 'Fim', dur: 'Duração (min)', desc: 'O que aconteceu', action: 'Intervenção feita', cons: 'Consumíveis usados', comments: 'Comentários',
       pin: 'PIN', save: 'Gravar', cancel: 'Cancelar', none: 'Sem paragens neste turno.', list: 'Paragens do turno', saved: 'Gravado.', fail: 'Erro ao gravar',
       need: 'Preencha: tipo, código, início, fim e o que aconteceu', badTime: 'Hora inválida', day: 'Dia de produção', period: 'Turno', pD: 'Dia 07–19', pN: 'Noite 19–07', crew: 'Turma',
       k_mechanical: 'Mecânica', k_electrical: 'Eléctrica', k_process: 'Processo', k_planned: 'Planeada', k_other: 'Outra', fromMaint: 'registada na Manutenção' },
     en: { title: 'Stoppages', newStop: 'New stoppage', kind: 'Type', code: 'Code (Downtime Codes v3)', line: 'Line / place', equipment: 'Equipment',
-      start: 'Start', end: 'Finish', dur: 'Duration (min)', desc: 'What happened', action: 'Intervention done', cons: 'Consumables used', comments: 'Comments',
+      byKind: 'Total duration by type', count: 'No.', total: 'Total', start: 'Start', end: 'Finish', dur: 'Duration (min)', desc: 'What happened', action: 'Intervention done', cons: 'Consumables used', comments: 'Comments',
       pin: 'PIN', save: 'Save', cancel: 'Cancel', none: 'No stoppages this shift.', list: 'Shift stoppages', saved: 'Saved.', fail: 'Save failed',
       need: 'Fill in: type, code, start, finish and what happened', badTime: 'Invalid time', day: 'Production day', period: 'Shift', pD: 'Day 07–19', pN: 'Night 19–07', crew: 'Crew',
       k_mechanical: 'Mechanical', k_electrical: 'Electrical', k_process: 'Process', k_planned: 'Planned', k_other: 'Other', fromMaint: 'recorded in Maintenance' }
@@ -63,6 +63,12 @@
         (r.stopKind ? ' · ' + esc(t('k_' + r.stopKind)) : '') + (r.equipment ? ' · ' + esc(r.equipment) : '') + '<br>' + esc(r.description || '') +
         (r.action ? '<br><span class="muted">' + esc(t('action')) + ': ' + esc(r.action) + '</span>' : '') + (r.consumables ? '<br><span class="muted">' + esc(t('cons')) + ': ' + esc(r.consumables) + '</span>' : '') +
         '<br><span class="muted">' + esc(C.L.nowTime(new Date(r.t))) + ' · ' + esc(r.by || '') + (r.src === 'prod' ? '' : ' · ' + esc(t('fromMaint'))) + '</span></div>').join('<hr>') : '<p class="small muted">' + esc(t('none')) + '</p>') + '</div>';
+      // wsl (Zhax, 08-12-2026): no fim do turno, duração total por tipo de paragem
+      const byK = {}; list.forEach(r => { const k = M.STOP_KINDS.indexOf(r.stopKind) >= 0 ? r.stopKind : 'other'; byK[k] = byK[k] || { n: 0, min: 0 }; byK[k].n++; byK[k].min += Number(r.durationMin) || 0; });
+      const ks = M.STOP_KINDS.filter(k => byK[k]);
+      h += '<div class="card stack"><h2>' + esc(t('byKind')) + '</h2>' + (ks.length ? '<div class="tablewrap"><table class="tbl small"><tr><th>' + esc(t('kind')) + '</th><th>' + esc(t('count')) + '</th><th>min</th></tr>' +
+        ks.map(k => '<tr><td>' + esc(t('k_' + k)) + '</td><td class="n">' + byK[k].n + '</td><td class="n">' + byK[k].min + '</td></tr>').join('') +
+        '<tr><td><b>' + esc(t('total')) + '</b></td><td class="n"><b>' + list.length + '</b></td><td class="n"><b>' + tot + '</b></td></tr></table></div>' : '<p class="small muted">' + esc(t('none')) + '</p>') + '</div>';
       return h;
     }
     async function save() {

@@ -8,13 +8,14 @@
   'use strict';
   const TOP = ['pm', 'head', 'chief', 'sup'];
   const LEAD = ['A', 'B', 'C', 'D'], MLEAD = ['MA', 'MB', 'MC', 'MD'], FSSC = ['F1', 'F2'];
-  const ALL = TOP.concat(LEAD, MLEAD, FSSC);
-  const SCOPES = { prod: TOP.concat(LEAD), qc: TOP.concat(LEAD), maint: TOP.concat(MLEAD), fssc: TOP.concat(FSSC), settings: TOP, top: TOP, report: [] };
+  const QC = ['Q1', 'Q2'];   // wsl (Zhax, 08-12-2026): CQ 1 e CQ 2 — só Controlo de Qualidade (decisões de lote retido continuam Supervisor ou acima)
+  const ALL = TOP.concat(LEAD, MLEAD, QC, FSSC);
+  const SCOPES = { prod: TOP.concat(LEAD), qc: TOP.concat(LEAD, QC), maint: TOP.concat(MLEAD), fssc: TOP.concat(FSSC), settings: TOP, top: TOP, report: [] };
   const PIN_RE = /^[A-Za-z0-9]{4}$/;
   const T = {
-    pt: { pm: 'Production Manager', head: 'Head Miller', chief: 'Chief Miller', sup: 'Supervisor', leader: 'Chefe de turno {c}', mleader: 'Chefe de turno da manutenção {c}', fssc: 'FSSC {c}',
+    pt: { pm: 'Production Manager', head: 'Head Miller', chief: 'Chief Miller', sup: 'Supervisor', leader: 'Chefe de turno {c}', mleader: 'Chefe de turno da manutenção {c}', fssc: 'FSSC {c}', qc: 'CQ {c}',
       need: 'Introduza o PIN', wrong: 'PIN errado ({n} tentativa(s) restante(s))', locked: 'PIN bloqueado: tente daqui a {m} min', notSet: 'Ainda não há PIN definido (Definições → PIN)', noRight: 'O PIN de {r} não altera esta secção', nocrypto: 'Este navegador não permite verificar o PIN' },
-    en: { pm: 'Production Manager', head: 'Head Miller', chief: 'Chief Miller', sup: 'Supervisor', leader: 'Shift leader {c}', mleader: 'Maintenance leader {c}', fssc: 'FSSC {c}',
+    en: { pm: 'Production Manager', head: 'Head Miller', chief: 'Chief Miller', sup: 'Supervisor', leader: 'Shift leader {c}', mleader: 'Maintenance leader {c}', fssc: 'FSSC {c}', qc: 'QC {c}',
       need: 'Enter PIN', wrong: 'Wrong PIN ({n} attempt(s) left)', locked: 'PIN locked: try again in {m} min', notSet: 'No PIN set yet (Settings → PIN)', noRight: 'The {r} PIN cannot change this section', nocrypto: 'This browser cannot check the PIN' }
   };
   const fill = (s, v) => { Object.keys(v || {}).forEach(k => { s = s.split('{' + k + '}').join(v[k]); }); return s; };
@@ -23,6 +24,7 @@
     if (LEAD.indexOf(k) >= 0) return tx(lang, 'leader', { c: k });
     if (MLEAD.indexOf(k) >= 0) return tx(lang, 'mleader', { c: k.slice(1) });
     if (FSSC.indexOf(k) >= 0) return tx(lang, 'fssc', { c: k.slice(1) });
+    if (QC.indexOf(k) >= 0) return tx(lang, 'qc', { c: k.slice(1) });
     return tx(lang, k);
   }
   const allowed = scope => scope && SCOPES[scope] ? SCOPES[scope] : ALL;
@@ -55,6 +57,6 @@
     }
     return { who, makePin, ok };
   }
-  const api = { TOP, LEAD, MLEAD, FSSC, ALL, SCOPES, PIN_RE, title, can, allowed, make, tx };
+  const api = { TOP, LEAD, MLEAD, QC, FSSC, ALL, SCOPES, PIN_RE, title, can, allowed, make, tx };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Roles = api;
 })(typeof window !== 'undefined' ? window : this);
