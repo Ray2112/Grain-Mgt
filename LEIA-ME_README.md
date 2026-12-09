@@ -1,4 +1,9 @@
-# FMO - Silo Cereais (antes Grain-Mgt) · v0.21.1
+# FMO - Silo Cereais (antes Grain-Mgt) · v0.22.0
+
+> **v0.22.0 — Novo separador Início: idioma, sessão (função + PIN) e resumo da semana (camiões e kg recebidos, descarga para a linha, minutos de paragem, lotes aceites / retidos / rejeitados, paragens por tipo). Com sessão iniciada os registos não pedem PIN; as secções fora da função ficam só leitura; a sessão termina ao fim de 30 min sem uso ou na mudança de turno. Novas funções CQ 1 e CQ 2 (só CQ). Paragens: total por tipo no turno; resumo do relatório Excel com paragens por tipo. Decisões de Supervisor ou acima, Definições, restauro de cópia e fecho do mês FSSC continuam a pedir o PIN (Zhax, 08-12-2026).**
+>
+> *EN:* New Home tab: language, session login (role + PIN) and week-to-date summary (trucks and intake kg, discharge to line, stoppage minutes, lots accepted / held / rejected, stoppages by type). While logged in, records ask no PIN; sections outside the role are read only; the session ends after 30 min idle or at the shift change. New roles QC 1 and QC 2 (QC only). Stoppages: total by type for the shift; Excel report summary with stoppages by type. Supervisor-or-above decisions, Settings, backup restore and FSSC month sign-off still ask for the PIN.
+>
 
 > **v0.21.1 — Todos os ecrãs pedem só «PIN», como na Moagem de Milho (Zhax, 03-12-2026). As regras de cada função não mudam.**
 >

@@ -64,7 +64,7 @@
     return s;
   }
 
-  const S = { tab: 'prod', sub: { prod: 'shift', qc: 'monit', report: 'prod' }, settings: null, lots: [], events: [], mon: [], sev: [], form: null, sheet: null, unlocked: false, q: '' };
+  const S = { tab: 'home', session: null, sub: { prod: 'shift', qc: 'monit', report: 'prod' }, settings: null, lots: [], events: [], mon: [], sev: [], form: null, sheet: null, unlocked: false, q: '' };
 
   // ---------------- carregar / load ----------------
   function load() {
@@ -74,7 +74,7 @@
       S.mon = r[2];
       S.sev = r[3];
       S.settings = migrate(r[4]);
-      I18n.set(S.settings.lang);
+      I18n.set(S.settings.lang); loadSession();
       // Lotes antigos (chave = código REC): chave passa a UUID; código guardado. Snapshot antes de qualquer alteração
       const origLots = S.lots, origEvents = S.events, lotMap = {}, lotItems = [];
       S.lots = origLots.map(function (l) {
@@ -129,9 +129,92 @@
   const RP = window.Roles.make({ sha: sha256, pins: function () { return (S.settings && S.settings.rolePins) || {}; }, lock: function () { return pinLock; },
     setLock: function (l) { pinLock = l; try { localStorage.setItem(LOCK_KEY, JSON.stringify(l)); } catch (e) { /* só em memória */ } }, lang: function () { return I18n.lang; } });
   // → Promise<{role, title} | null>; mostra a mensagem quando o PIN não serve
-  function gate(scope, pin) { return RP.who(pin, scope).then(function (w) { if (w.err) { toast(w.err); return null; } S.settings.operator = w.title; return w; }); }
+  function gate(scope, pin) { return sessWho(pin, scope).then(function (w) { if (w.err) { toast(w.err); return null; } S.settings.operator = w.title; return w; }); }
+  // ----- sessão (Início), wsl (Zhax, 08-12-2026), como na Moagem de Milho: login com função + PIN; com sessão os registos não pedem PIN
+  // e gravam o título da função; as secções sem direito ficam só leitura. Termina ao fim de 30 min sem uso ou na mudança de turno.
+  // Decisões dos quatro de cima ('top') e Definições pedem sempre o PIN escrito. Fica só neste telemóvel.
+  const SESSION_IDLE = 30 * 60000, SESSION_KEY = 'fmo.grain.session', FRESH_SCOPES = ['top', 'settings'];
+  const ROLE_GROUPS = { mgmt: ['pm', 'head', 'chief'], sup: ['sup'], leader: window.Roles.LEAD, maint: window.Roles.MLEAD, qc: window.Roles.QC, fssc: window.Roles.FSSC };
+  const TAB_SCOPE = { prod: 'prod', qc: 'qc', maint: 'maint', fssc: 'fssc' };
+  const shiftKey = function () { const sh = L.shiftOf(L.today(), L.nowTime()); return sh.date + '/' + sh.window; };
+  const rolePins = function () { return (S.settings && S.settings.rolePins) || {}; };
+  const noPins = function () { return !window.Roles.ALL.some(function (k) { return rolePins()[k]; }); };
+  function loadSession() { try { S.session = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); } catch (e) { S.session = null; } }
+  function saveSession() { try { if (S.session) localStorage.setItem(SESSION_KEY, JSON.stringify(S.session)); else localStorage.removeItem(SESSION_KEY); } catch (e) { /* só memória */ } }
+  function sessionOk() {
+    const x = S.session;
+    if (x && (Date.now() - x.last > SESSION_IDLE || x.shift !== shiftKey() || !rolePins()[x.role])) { S.session = null; saveSession(); }
+    return !!S.session;
+  }
+  function touchSession() { if (S.session) { S.session.last = Date.now(); saveSession(); } }
+  const sessTitle = function () { return window.Roles.title(S.session.role, I18n.lang); };
+  function sessWho(pin, scope) {
+    if (!String(pin || '').trim() && FRESH_SCOPES.indexOf(scope) < 0 && sessionOk()) {
+      if (!window.Roles.can(S.session.role, scope)) return Promise.resolve({ err: window.Roles.tx(I18n.lang, 'noRight', { r: sessTitle() }) });
+      touchSession();
+      return Promise.resolve({ role: S.session.role, title: window.Roles.title(S.session.role, 'pt'), titleEn: window.Roles.title(S.session.role, 'en') });
+    }
+    return RP.who(pin, scope);
+  }
+  function canEdit(tab) {
+    const sc = TAB_SCOPE[tab]; if (!sc || noPins()) return true;
+    return sessionOk() && window.Roles.can(S.session.role, sc);
+  }
+  function sessionLogin() {
+    const grp = ($('#hm_grp') || {}).value, pin = ($('#hm_pin') || {}).value;
+    if (!ROLE_GROUPS[grp]) { toast(t('hm_pick')); return; }
+    RP.who(pin, null).then(function (w) {
+      if (w.err) { toast(w.err); return; }
+      if (ROLE_GROUPS[grp].indexOf(w.role) < 0) { toast(window.Roles.tx(I18n.lang, 'noRight', { r: window.Roles.title(w.role, I18n.lang) })); return; }
+      const n = Date.now(); S.session = { role: w.role, group: grp, at: n, last: n, shift: shiftKey() }; saveSession();
+      S.settings.operator = w.title; toast(t('hm_welcome').replace('{r}', sessTitle())); render();
+    });
+  }
+  function sessionLogout() { S.session = null; saveSession(); toast(t('hm_out')); S.tab = 'home'; render(); }
+  // Depois de desenhar: PIN dos registos escondido com sessão; secções sem direito só leitura
+  const PIN_KEEP = '[data-keep],[name="auth_pin"],#wa_pin,#restorepin,#hm_pin,[data-mf="pin"],[data-ff="pin"]';
+  const RO_ALLOW = '[data-action="tab"],[data-action="sub"],#repday,#repwin,#ps_day,#ps_per,#sh_day,#sh_win,summary';
+  function afterRender() {
+    const main = $('#main'); if (!main || S.tab === 'settings') return;
+    if (sessionOk()) document.querySelectorAll('#main input[type="password"],#sheet input[type="password"]').forEach(function (i) { if (!i.matches(PIN_KEEP)) (i.closest('label') || i).style.display = 'none'; });
+    if (!canEdit(S.tab)) {
+      main.querySelectorAll('input,select,textarea,button').forEach(function (e) { if (!e.matches(RO_ALLOW)) e.disabled = true; });
+      main.insertAdjacentHTML('afterbegin', '<div class="banner b-warn" role="status">' + esc(sessionOk() ? t('hm_ro_role').replace('{r}', sessTitle()) : t('hm_ro')) +
+        ' <button type="button" class="btn small" data-action="tab" data-tab="home">' + esc(t('tab_home')) + '</button></div>');
+    }
+  }
+  // ----- Início: idioma, sessão e resumo da semana (segunda até hoje) -----
+  function homeView() {
+    const ok = sessionOk(), secs = ['prod', 'qc', 'maint', 'fssc'];
+    let h = '<form id="langform" class="card stack" novalidate><h2>' + esc(t('language')) + '</h2><select name="lang"><option value="pt" ' + (I18n.lang === 'pt' ? 'selected' : '') + '>Português</option><option value="en" ' + (I18n.lang === 'en' ? 'selected' : '') + '>English</option></select></form>';
+    h += '<div class="card stack"><h2>' + esc(t('hm_session')) + '</h2>' + (ok
+      ? '<p><b>' + esc(sessTitle()) + '</b> · ' + esc(t('hm_since').replace('{h}', new Date(S.session.at).toTimeString().slice(0, 5))) + '</p><p class="small">' +
+        secs.map(function (v) { return esc(t('tab_' + v)) + ': <b>' + esc(canEdit(v) ? t('hm_edit') : t('hm_read')) + '</b>'; }).join(' · ') + '</p><button type="button" class="btn" data-action="hm-logout">' + esc(t('hm_logout')) + '</button>'
+      : '<label>' + esc(t('hm_role')) + ' *<select id="hm_grp"><option value="">—</option>' + Object.keys(ROLE_GROUPS).map(function (g) { return '<option value="' + g + '">' + esc(t('hmg_' + g)) + '</option>'; }).join('') + '</select></label>' +
+        '<label>' + esc(t('pin')) + ' *<input id="hm_pin" type="password" maxlength="4" autocomplete="off"></label><button type="button" class="btn primary block" data-action="hm-login">' + esc(t('hm_login')) + '</button>' +
+        (noPins() ? '<p class="small muted">' + esc(t('pin_first')) + '</p>' : '')) + '<p class="small muted">' + esc(t('hm_note')) + '</p></div>';
+    return h + weekCard();
+  }
+  function weekCard() {
+    const today = L.shiftOf(L.today(), L.nowTime()).date, d0 = new Date(today + 'T12:00:00Z'), dow = (d0.getUTCDay() + 6) % 7, days = [];
+    for (let i = dow; i >= 0; i--) days.push(new Date(d0.getTime() - i * 86400000).toISOString().slice(0, 10));
+    const dd = function (d) { return d.slice(8, 10) + '/' + d.slice(5, 7); }, n0 = function (v) { return fmtNum(v, 0); };
+    const maint = window.__shiftUI && window.__shiftUI.recs ? window.__shiftUI.recs() : [];
+    const R = days.map(function (d) { const r = window.GrainReport.summary(window.GrainBook.items({ lots: S.lots, events: S.events, mon: S.mon, maint: maint }, d, L.shiftOf), '', L.shiftOf), q = qcDay(d, '');
+      return { d: d, trucks: r.intake.trucks, kg: r.intake.kg, out: r.discharge.kg, stops: r.stops.min, acc: q.acc, held: q.held, rej: q.rej }; });
+    const sum = function (k) { return R.reduce(function (a, r) { return a + (Number(r[k]) || 0); }, 0); };
+    const stops = window.Maint.effective(MU.entries()).filter(function (e) { return e.kind === 'stop' && days.indexOf(e.prodDay) >= 0; }), byK = {};
+    stops.forEach(function (e) { const k = window.Maint.STOP_KINDS.indexOf(e.stopKind) >= 0 ? e.stopKind : 'other'; byK[k] = (byK[k] || 0) + (Number(e.durationMin) || 0); });
+    const kpi = function (v, l) { return '<div class="kpi"><div class="big2">' + v + '</div><div class="small muted">' + esc(l) + '</div></div>'; };
+    return '<div class="card stack"><h2>' + esc(t('hm_week').replace('{a}', dd(days[0])).replace('{b}', dd(days[days.length - 1]))) + '</h2><div class="grid2">' +
+      kpi(sum('trucks') + ' · ' + fmtKg(sum('kg')), t('rp_intake')) + kpi(fmtKg(sum('out')), t('rp_out')) + kpi(sum('stops') + ' min', t('rp_stops')) + kpi(sum('acc') + ' / ' + sum('held') + ' / ' + sum('rej'), t('hm_lots')) + '</div>' +
+      '<div class="tablewrap"><table class="tbl small"><tr><th>' + esc(t('rec_day')) + '</th><th>' + esc(t('wk_trucks')) + '</th><th>' + esc(t('rp_intake')) + ' (kg)</th><th>' + esc(t('rp_out')) + ' (kg)</th><th>' + esc(t('rp_stops')) + ' (min)</th></tr>' +
+      R.map(function (r) { return '<tr><td>' + dd(r.d) + '</td><td class="n">' + r.trucks + '</td><td class="n">' + n0(r.kg) + '</td><td class="n">' + n0(r.out) + '</td><td class="n">' + r.stops + '</td></tr>'; }).join('') +
+      '<tr><td><b>' + esc(t('wk_total')) + '</b></td><td class="n"><b>' + sum('trucks') + '</b></td><td class="n"><b>' + n0(sum('kg')) + '</b></td><td class="n"><b>' + n0(sum('out')) + '</b></td><td class="n"><b>' + sum('stops') + '</b></td></tr></table></div>' +
+      '<h3>' + esc(PS.t('byKind')) + '</h3>' + (Object.keys(byK).length ? '<div class="small">' + window.Maint.STOP_KINDS.filter(function (k) { return byK[k]; }).map(function (k) { return esc(PS.t('k_' + k)) + ': <b>' + byK[k] + ' min</b>'; }).join(' · ') + '</div>' : '<p class="small muted">' + esc(t('hm_nodata')) + '</p>') + '</div>';
+  }
   const topPinSet = function () { return window.Roles.TOP.some(function (k) { return S.settings.rolePins && S.settings.rolePins[k]; }); };
-  const pinLabel = function (name, lab) { return '<label>' + esc(lab || t('pin')) + ' *<input name="' + name + '" type="password" maxlength="4" autocomplete="off"></label>'; };
+  const pinLabel = function (name, lab, keep) { return '<label>' + esc(lab || t('pin')) + ' *<input name="' + name + '" type="password" maxlength="4" autocomplete="off"' + (keep ? ' data-keep="1"' : '') + '></label>'; };
   const roleName = function (k) { return window.Roles.ALL.indexOf(k) >= 0 ? window.Roles.title(k, I18n.lang) : t('role_' + k); };
   // Bloco de autorização (fora do grau, prioridade, silo de outro grau): PIN de Supervisor ou acima + motivo
   function authBlock(needs, v) {
@@ -152,7 +235,7 @@
   // 0.14.0 (Zhax, 14-11-2026): linha SG01 junto com C e D. Para SG01 a bin B01–B04 é opcional (assumido: não passa pelas bins da moagem)
   const LINES = ['C', 'D', 'SG01'], DIRTY_BINS = ['B01', 'B02', 'B03', 'B04'], NO_BIN_LINES = ['SG01'];
   // v0.21.0 (Zhax, 27-11-2026): separadores como na Moagem de Milho — Produção, Controlo de Qualidade, Manutenção, FSSC, Relatórios, Definições
-  const TITLES = { prod: 'prod_title', qc: 'qc_title', maint: 'maint_title', fssc: 'fssc_title', report: 'rp_title', settings: 'settings_title' };
+  const TITLES = { home: 'tab_home', prod: 'prod_title', qc: 'qc_title', maint: 'maint_title', fssc: 'fssc_title', report: 'rp_title', settings: 'settings_title' };
   const SUBS = { prod: ['shift', 'stops', 'intake', 'silos'], qc: ['monit', 'sensors', 'samples'], report: ['prod', 'qc', 'maint', 'fssc'] };
   function subNav(tab) {
     return '<div class="card"><div class="chips">' + SUBS[tab].map(function (k) { return '<button type="button" class="btn small' + (S.sub[tab] === k ? ' primary' : '') + '" data-action="sub" data-tab="' + tab + '" data-sub="' + k + '" aria-pressed="' + (S.sub[tab] === k) + '">' + esc(t('sb_' + tab + '_' + k)) + '</button>'; }).join('') + '</div></div>';
@@ -213,6 +296,7 @@
   function render() {
     renderShell();
     const main = $('#main');
+    if (S.tab === 'home') main.innerHTML = homeView();
     if (S.tab === 'prod') {
       const k = S.sub.prod;
       main.innerHTML = subNav('prod') + (k === 'shift' ? SU.view() : k === 'stops' ? PS.view() : k === 'intake' ? (S.form && S.formAt === 'prod' ? intakeForm() : intakeList()) : silosView());
@@ -232,6 +316,7 @@
 
     if (S.settings && S.settings.testMode) main.insertAdjacentHTML('afterbegin', '<div class="banner b-warn" role="status"><b>' + esc(t('test_banner')) + '</b></div>');
     renderSheet();
+    afterRender();
   }
 
   // ---------------- etiquetas / labels ----------------
@@ -331,7 +416,7 @@
       }).join('') + '<option value="HELD"' + (f.qcGrade === 'HELD' ? ' selected' : '') + '>' + esc(t('keep_held')) + '</option></select></label>';
       h += '<p class="small muted">' + esc(r.matrix ? t('release_note') : t('release_note_none')) + '</p>';
       h += field('qcReason', t('qc_reason'));
-      h += '<div id="dyn"></div>' + pinLabel('pin', t('pin_top'));   // v0.21.0: decisão do CQ sobre lote retido — Supervisor ou acima
+      h += '<div id="dyn"></div>' + pinLabel('pin', t('pin_top'), true);   // v0.21.0: decisão do CQ sobre lote retido — Supervisor ou acima
     } else {
       h += '<h2>' + esc(t('new_lot')) + ' · <span class="mono">' + esc(L.newLotCode(f.date || L.today(), S.lots, S.settings.deviceId).code) + '</span></h2>';
       h += '<label>' + esc(t('cereal')) + '<select name="cereal">' + CEREALS.map(function (c) { return '<option value="' + c + '"' + (f.cereal === c ? ' selected' : '') + '>' + esc(cerName(c)) + '</option>'; }).join('') + '</select></label>';
@@ -844,7 +929,8 @@
   // CQ (inspecção semanal, tratamento, eventos) — chefes de turno A–D e os quatro de cima; disposição, correcções de stock e de estado
   // (libertar um silo retido) — só Supervisor ou acima
   const SHEET_SCOPE = { out: 'prod', transfer: 'prod', empty: 'prod', opening: 'prod', weekly: 'qc', treat: 'qc', event: 'qc', disp: 'top', adjust: 'top', override: 'top' };
-  function renderSheet() {
+  function renderSheet() { renderSheet0(); if (S.sheet && sessionOk()) $('#sheet').querySelectorAll('input[type="password"]').forEach(function (i) { if (!i.matches(PIN_KEEP)) (i.closest('label') || i).style.display = 'none'; }); }
+  function renderSheet0() {
     const el = $('#sheet');
     if (!S.sheet) { el.hidden = true; el.innerHTML = ''; return; }
     el.hidden = false;
@@ -918,7 +1004,7 @@
         '<div class="authbox stack"><span class="check"><input type="checkbox" name="closeIt"' + (sv('closeIt') ? ' checked' : '') + '> ' + esc(t('event_close')) + '</span>' + sInput('cause', t('cause')) +
         '<span class="check"><input type="checkbox" name="unknown"' + (sv('unknown') ? ' checked' : '') + '> ' + esc(t('cause_unknown')) + '</span></div>';
     }
-    h += '<div id="sheetdyn"></div>' + pinLabel('pin', SHEET_SCOPE[sh.kind] === 'top' ? t('pin_top') : t('pin'));
+    h += '<div id="sheetdyn"></div>' + pinLabel('pin', SHEET_SCOPE[sh.kind] === 'top' ? t('pin_top') : t('pin'), SHEET_SCOPE[sh.kind] === 'top');
     h += '<div class="grid2"><button type="button" class="btn" data-action="close-sheet">' + esc(t('cancel')) + '</button><button type="submit" class="btn primary">' + esc(t('confirm')) + '</button></div></form>';
     el.innerHTML = h;
     updateSheetDyn();
@@ -1259,13 +1345,19 @@
     return (held.length ? '<h2>' + esc(t('lots_held')) + ' (' + held.length + ')</h2>' + held.map(row).join('') : '') +
       '<h2>' + esc(t('sm_recent')) + '</h2>' + (recent.length ? recent.filter(function (l) { return l.status !== 'HELD'; }).map(row).join('') : '<p class="muted">' + esc(t('no_lots')) + '</p>');
   }
+  // wsl (Zhax, 08-12-2026): no resumo do relatório, paragens por tipo (n.º e minutos) do dia ou do turno escolhido
+  function stopsByKindRows(day, win) {
+    const E = window.Maint.effective(MU.entries()).filter(function (e) { return e.kind === 'stop' && e.prodDay === day && (!win || e.period === win); }), byK = {};
+    E.forEach(function (e) { const k = window.Maint.STOP_KINDS.indexOf(e.stopKind) >= 0 ? e.stopKind : 'other'; byK[k] = byK[k] || [0, 0]; byK[k][0]++; byK[k][1] += Number(e.durationMin) || 0; });
+    return [[PS.t('byKind'), 'n', 'min']].concat(window.Maint.STOP_KINDS.filter(function (k) { return byK[k]; }).map(function (k) { return [PS.t('k_' + k), byK[k][0], byK[k][1]]; }));
+  }
   function reportXlsx() {
     const X = window.XLSX, x = repData(), r = x.r; if (!X) return;
     const wb = X.utils.book_new(), add = function (n, rows) { X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet(rows), n.slice(0, 31)); };
     const per = x.win === 'D' ? t('rp_D') : x.win === 'N' ? t('rp_N') : t('rp_whole');
     add(t('rp_sum'), [[(I18n.lang === 'en' ? 'FMO - Grain Silos — ' : 'FMO - Silo Cereais — ') + t('rp_title'), x.day, per], [], ['', 'n', 'kg'], [t('rp_intake'), r.intake.trucks, r.intake.kg], [t('rp_out'), r.discharge.n, r.discharge.kg], [t('rp_tr'), r.transfer.n, r.transfer.kg],
-      [t('rp_stops'), r.stops.n, r.stops.min + ' min'], [t('rp_monit'), r.monit.n, ''], [],
-      [t('rp_intake')]].concat(Object.keys(r.intake.byCereal).map(function (k) { return [k, r.intake.byCereal[k].trucks, r.intake.byCereal[k].kg]; }))
+      [t('rp_stops'), r.stops.n, r.stops.min + ' min'], [t('rp_monit'), r.monit.n, ''], []].concat(stopsByKindRows(x.day, x.win)).concat([[],
+      [t('rp_intake')]]).concat(Object.keys(r.intake.byCereal).map(function (k) { return [k, r.intake.byCereal[k].trucks, r.intake.byCereal[k].kg]; }))
       .concat([[], [t('rp_out')]]).concat(Object.keys(r.discharge.byLine).map(function (k) { return [k, '', r.discharge.byLine[k]]; }))
       .concat([[], [t('rp_shifts')]]).concat(r.shifts.map(function (s) { return [s.period === 'N' ? t('rp_N') : t('rp_D'), s.leader, s.at, s.out ? s.out.date + ' ' + s.out.time : t('rp_noout'), s.pin === 'ok' ? 'PIN' : t('rp_nopin')]; })));
     add(t('rp_stock'), [['Silo', 'kg']].concat(r.stockEnd ? r.stockEnd.map(function (s) { return [s.silo, s.kg]; }) : [[t('rp_nostock')]]));
@@ -1583,8 +1675,11 @@
 
   // ---------------- eventos / events ----------------
   document.addEventListener('click', function (e) {
+    if (sessionOk()) touchSession();   // 30 min sem uso → fim da sessão
     const b = e.target.closest('[data-action]'); if (!b || b.disabled) return;
     const a = b.dataset.action;
+    if (a === 'hm-login') { sessionLogin(); return; }
+    if (a === 'hm-logout') { sessionLogout(); return; }
     if (a === 'tab') { if (S.tab === 'settings' && b.dataset.tab !== 'settings') { S.unlocked = false; } S.tab = b.dataset.tab; if (b.dataset.sub) S.sub[S.tab] = b.dataset.sub; S.sheet = null; render(); window.scrollTo(0, 0); }
     if (a === 'sub') { S.sub[b.dataset.tab] = b.dataset.sub; S.sheet = null; render(); window.scrollTo(0, 0); return; }
     if (a === 'new-lot') { S.form = newForm(); S.formAt = 'prod'; render(); window.scrollTo(0, 0); }
@@ -1856,7 +1951,7 @@
     operator: function () { return (S.settings && S.settings.operator) || ''; },
     setOperator: function (n) { if (S.settings && S.settings.operator !== n) { S.settings.operator = n; saveSettings(); } },
     // v0.21.0 (Zhax, 27-11-2026): o módulo da Moagem de Milho v2.27.0 — só PIN (chefes de turno da manutenção A–D e os quatro de cima)
-    who: function (pin) { return RP.who(pin, 'maint'); },
+    who: function (pin) { return sessWho(pin, 'maint'); },
     checkPin: function (pin) { return RP.who(pin, 'maint').then(function (w) { return w.err ? { ok: false, msg: w.err } : { ok: true }; }); },
     pinMsg: function (r) { return (r && r.msg) || t('pin'); } });
 
@@ -1867,7 +1962,7 @@
     operator: function () { return (S.settings && S.settings.operator) || ''; },
     // v0.21.0: só PIN (FSSC 1 e 2 e os quatro de cima); formação ligada, como na Moagem de Milho
     pin: function (pin) { return RP.who(pin, 'fssc').then(function (w) { return { ok: !w.err, msg: w.err || '' }; }); },
-    who: function (pin) { return RP.who(pin, 'fssc'); }, training: true, roleTitles: function () { return window.Roles.ALL.map(function (k) { return window.Roles.title(k, I18n.lang); }); },
+    who: function (pin) { return sessWho(pin, 'fssc'); }, training: true, roleTitles: function () { return window.Roles.ALL.map(function (k) { return window.Roles.title(k, I18n.lang); }); },
     // Reclamações (Zhax, 28-10-2026): cliente interno — FMO (moagem) ou FRA (fábrica de rações) — ou externo (outras moagens)
     complaints: true,
     customers: [{ id: 'FMO', label: 'FMO — Moagem' }, { id: 'FRA', label: 'FRA — Fábrica de rações' }],
