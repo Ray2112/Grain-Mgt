@@ -28,7 +28,7 @@
       trucksRec: 'Camiões recebidos', sentKg: 'Enviado para B01–B04', recKg: 'Recebido', transfers: 'Transferências entre silos', empties: 'Silos esvaziados',
       stops: 'Paragens (Manut.)', monit: 'Registos de monitorização',
       crew: 'Turma', saveFail: 'Erro ao gravar', xDate: 'Data', xTime: 'Hora', xLot: 'Lote', xGuia: 'Guia', xSupplier: 'Fornecedor', xPlate: 'Matrícula', xCereal: 'Cereal', xColour: 'Cor', xBin: 'Bin', xLine: 'Linha', xOperator: 'Operador', xWarnings: 'Avisos', xFrom: 'De', xTo: 'Para', xKind: 'Tipo', xSilo: 'Silo', xBy: 'Por', xType: 'Tipo', xCode: 'Código', xDur: 'Duração (min)', xFault: 'Falha', xAction: 'Acção', xStock: 'Stock dos silos',
-      pin: 'PIN', pct: '% feito', pctHelp: 'Para cada trabalho do login, quanto ficou feito (0–100 %).', pctNeed: 'Indique o % feito de cada trabalho (0–100)', handover: 'Notas de passagem de turno', pctAvg: 'Média feita',
+      pin: 'PIN', pct: '% feito', pctHelp: 'Para cada trabalho do login, quanto ficou feito (0–100 %).', pctNeed: 'Indique o % feito de cada trabalho (0–100)', handover: 'Notas de passagem de turno', pctAvg: 'Média feita', pctNoLogin: 'Não se escolheram trabalhos no login.', pctOther: 'Outros trabalhos feitos (% feito; em branco = não feito)', pctBad: 'O % tem de estar entre 0 e 100', pctNone: 'Indique o % feito de pelo menos um trabalho',
       jobsEdit: 'A lista edita-se em Definições (PIN).', jobPick: 'Escolha o trabalho', jobOther: 'Outro', jobOtherText: 'Texto (para «Outro»)', jobPickAdd: 'Juntar trabalho', jobOtherNeed: 'Escreva o trabalho «Outro»'
     },
     en: {
@@ -54,7 +54,7 @@
       trucksRec: 'Trucks received', sentKg: 'Sent to B01–B04', recKg: 'Received', transfers: 'Silo transfers', empties: 'Silos emptied',
       stops: 'Stoppages (Maint.)', monit: 'Monitoring records',
       crew: 'Crew', saveFail: 'Save failed', xDate: 'Date', xTime: 'Time', xLot: 'Lot', xGuia: 'Waybill', xSupplier: 'Supplier', xPlate: 'Plate', xCereal: 'Cereal', xColour: 'Colour', xBin: 'Bin', xLine: 'Line', xOperator: 'Operator', xWarnings: 'Warnings', xFrom: 'From', xTo: 'To', xKind: 'Kind', xSilo: 'Silo', xBy: 'By', xType: 'Type', xCode: 'Code', xDur: 'Duration (min)', xFault: 'Fault', xAction: 'Action', xStock: 'Silo stock',
-      pin: 'PIN', pct: '% done', pctHelp: 'For each login job, how much was done (0–100 %).', pctNeed: 'Enter the % done of each job (0–100)', handover: 'Shift handover notes', pctAvg: 'Average done',
+      pin: 'PIN', pct: '% done', pctHelp: 'For each login job, how much was done (0–100 %).', pctNeed: 'Enter the % done of each job (0–100)', handover: 'Shift handover notes', pctAvg: 'Average done', pctNoLogin: 'No jobs were picked at login.', pctOther: 'Other jobs done (% done; blank = not done)', pctBad: 'The % must be between 0 and 100', pctNone: 'Enter the % done of at least one job',
       jobsEdit: 'The list is edited in Settings (PIN).', jobPick: 'Pick the job', jobOther: 'Other', jobOtherText: 'Text (for "Other")', jobPickAdd: 'Add job', jobOtherNeed: 'Write the "Other" job'
     }
   };
@@ -86,6 +86,11 @@
     }
     const jobsList = () => (C.S.settings.shiftJobs = R().normJobs(C.S.settings.shiftJobs));
     // Trabalhos sugeridos pela própria app (estado dos silos, monitorização, plano, preventiva)
+    // trabalhos da app e da lista que não vieram no login (para o % no logout)
+    function extraJobs(li) {
+      const have = (li.jobs || []).map(j => jt(j));
+      return autoJobs(li.prodDay).concat(jobsList()).filter(j => have.indexOf(jt(j)) < 0);
+    }
     function autoJobs(day) {
       const out = [], sil = C.S.settings.silos || [];
       const ss = sil.map(s => ({ s, q: C.siloSt(s) }));
@@ -101,12 +106,12 @@
     const stock = () => (C.S.settings.silos || []).map(s => ({ silo: s.id, kg: C.L.siloContents(s.id, C.S.events).kg }));
     const chips = () => (st.picked || []).map((j, i) => '<span class="chip on">' + esc(jt(j)) + ' <button type="button" class="btn small" data-sact="unpick" data-i="' + i + '">✕</button></span>').join(' ');
     function pickJob() {
-      const v = ($('#sh_jobsel') || {}).value, txt = (($('#sh_extra') || {}).value || '').trim();
+      const v = ($('#sh_jobsel') || {}).value || 'other', txt = (($('#sh_extra') || {}).value || '').trim();
       if (!v) { C.toast(t('jobPick')); return; }
       const j = v === 'other' ? (txt ? txt : null) : (st.offer || [])[Number(v)];
       if (!j) { C.toast(t('jobOtherNeed')); return; }
       st.picked = (st.picked || []).concat([j]);
-      $('#sh_jobs').innerHTML = chips(); $('#sh_jobsel').value = ''; $('#sh_extra').value = '';
+      $('#sh_jobs').innerHTML = chips(); if ($('#sh_jobsel')) $('#sh_jobsel').value = ''; $('#sh_extra').value = '';
     }
     function scaleInputs(prefix, vals) {
       return '<p class="small muted">' + esc(t('scalesHelp')) + '</p><div class="grid2">' + R().SCALES.map(k =>
@@ -126,8 +131,9 @@
           '<div class="lbl strong">' + esc(t('jobs')) + '</div>' +
           (auto.length ? '<div class="small muted">' + esc(t('jobsAuto')) + '</div>' + auto.map((j, i) => '<label class="check"><input type="checkbox" class="sh_job" data-i="' + i + '" checked> ' + esc(jt(j)) + '</label>').join('') : '') +
           // 0.14.1: como na Prodn-Mgt — escolher na lista e juntar (fica como etiqueta, retira-se com ✕); «Outro» leva texto
-          '<div class="grid2"><label>' + esc(t('jobPick')) + '<select id="sh_jobsel"><option value="">—</option>' + jobsList().map((j, i) => '<option value="' + (auto.length + i) + '">' + esc(jt(j)) + '</option>').join('') +
-            '<option value="other">' + esc(t('jobOther')) + '</option></select></label><label>' + esc(t('jobOtherText')) + '<input id="sh_extra"></label></div>' +
+          // Zhax 14-12-2026: a lista toda à vista, para marcar (antes estava escondida num menu com «Juntar»)
+          '<div class="small muted">' + esc(t('jobsList')) + '</div>' + jobsList().map((j, i) => '<label class="check"><input type="checkbox" class="sh_job" data-i="' + (auto.length + i) + '"> ' + esc(jt(j)) + '</label>').join('') +
+          '<label>' + esc(t('jobOtherText')) + '<input id="sh_extra"></label>' +
           '<button type="button" class="btn small" data-sact="pickjob">＋ ' + esc(t('jobPickAdd')) + '</button><div id="sh_jobs" class="chips">' + chips() + '</div>' +
           '<p class="small muted">' + esc(t('jobsEdit')) + '</p>' +
           '<label>' + esc(t('trucks')) + '<input inputmode="numeric" id="sh_trucks"></label>' +
@@ -147,7 +153,9 @@
         const stops = st.recs.filter(x => x.kind === 'stop' && x.shift === sid(s)); if (stops.length) pre.push(t('stops') + ': ' + stops.map(x => (x.code || '') + ' ' + (x.durationMin || '') + ' min').join(', '));
         h += totalsCard(r) + '<div class="card stack"><h2>' + esc(t('logout')) + '</h2><div class="grid2">' + onOff('rec1', li.state.rec1) + onOff('rec2', li.state.rec2) + onOff('feed', li.state.feed) + '</div>' +
           '<div class="lbl strong">' + esc(t('pct')) + ' *</div><p class="small muted">' + esc(t('pctHelp')) + '</p>' +
-          ((li.jobs || []).length ? '<table class="tbl">' + li.jobs.map((j, i) => '<tr><td>' + esc(jt(j)) + '</td><td class="n"><input class="sh_pct" data-i="' + i + '" inputmode="numeric" maxlength="3" style="width:4.5em;display:inline-block"> %</td></tr>').join('') + '</table>' : '<p class="small muted">—</p>') +
+          ((li.jobs || []).length ? '<table class="tbl">' + li.jobs.map((j, i) => '<tr><td>' + esc(jt(j)) + '</td><td class="n"><input class="sh_pct" data-i="' + i + '" inputmode="numeric" maxlength="3" style="width:4.5em;display:inline-block"> %</td></tr>').join('') + '</table>' : '<p class="small muted">' + esc(t('pctNoLogin')) + '</p>') +
+          // Zhax 14-12-2026: os outros trabalhos da lista também aparecem no logout, com o % feito (em branco = não feito)
+          (extraJobs(li).length ? '<div class="lbl strong">' + esc(t('pctOther')) + '</div><table class="tbl">' + extraJobs(li).map((j, i) => '<tr><td>' + esc(jt(j)) + '</td><td class="n"><input class="sh_pctx" data-i="' + i + '" inputmode="numeric" maxlength="3" style="width:4.5em;display:inline-block"> %</td></tr>').join('') + '</table>' : '') +
           '<label>' + esc(t('acts')) + '<textarea id="sh_acts" rows="3">' + esc(pre.join('\n')) + '</textarea></label>' +
           '<label>' + esc(t('handover')) + '<textarea id="sh_handover" rows="2"></textarea></label>' +
           '<label>' + esc(t('comments')) + '<textarea id="sh_comments" rows="2"></textarea></label>' + pinField('sh_pin') +
@@ -197,6 +205,10 @@
       // v0.21.0 (Zhax, 27-11-2026): % feito de cada trabalho do login, como na Moagem de Milho
       const jobPct = [...document.querySelectorAll('.sh_pct')].map(x => ({ job: (li.jobs || [])[Number(x.dataset.i)], pct: String(x.value || '').trim() === '' ? null : Number(String(x.value).replace(',', '.')) }));
       if (jobPct.some(x => x.pct === null || !isFinite(x.pct) || x.pct < 0 || x.pct > 100)) { C.toast(t('pctNeed')); return; }
+      const xs = extraJobs(li), more = [...document.querySelectorAll('.sh_pctx')].filter(x => String(x.value || '').trim() !== '').map(x => ({ job: xs[Number(x.dataset.i)], pct: Number(String(x.value).replace(',', '.')), extra: true }));
+      if (more.some(x => !x.job || !isFinite(x.pct) || x.pct < 0 || x.pct > 100)) { C.toast(t('pctBad')); return; }
+      if (!jobPct.length && !more.length) { C.toast(t('pctNone')); return; }
+      jobPct.push(...more);
       const pctDone = jobPct.length ? Math.round(jobPct.reduce((a, x) => a + x.pct, 0) / jobPct.length * 10) / 10 : null;
       const w = await C.who(($('#sh_pin') || {}).value); if (!w) return;
       const by = w.title;
