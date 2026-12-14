@@ -1,4 +1,9 @@
-# FMO - Silo Cereais (antes Grain-Mgt) · v0.23.0
+# FMO - Silo Cereais (antes Grain-Mgt) · v0.24.0
+
+> **v0.24.0 — Separadores de baixo numa só linha, como na Moagem de Milho. Gravar pede sempre o PIN, mesmo com sessão em Início (a sessão só decide que secções se alteram). O que se escreve fica no ecrã até «Cancelar» ou até gravar com sucesso; «Cancelar» junto de cada Gravar. Turno: todos os trabalhos da lista à vista no login (marcar); no logout, os outros trabalhos da lista também com % feito. Novo cartão «Reconciliação do turno»: início + recebido − descarregado ± correcções = esperado, comparado com o fim; totais por tipo e grau e movimento de cada silo (também no Excel do turno).**
+>
+> *EN:* Bottom tabs on a single line, as in Maize Mill. Every Save asks for the PIN, even when logged in on Home (the login only decides which sections can be edited). Typed figures stay on screen until Cancel or a successful save; Cancel next to every Save. Shift: the whole job list shown at login as tick boxes; at logout the other jobs in the list also get a % done. New "Shift reconciliation" card: start + received − discharged ± corrections = expected, checked against the end; totals by type and grade and movement of each silo (also in the shift Excel).
+>
 
 > **v0.23.0 — Nova função Administrador (PIN próprio, faz tudo o que os quatro de cima fazem). Com PIN de Administrador definido, só ele vê e altera o quadro dos PIN em Definições e repõe qualquer PIN sem o antigo. Telemóveis já em uso ficam como estavam até se definir o PIN de Administrador (pede o PIN do Chief Miller). Silos: botão «Corrigir quantidade» em cada silo (PIN de Supervisor ou acima e justificação; serve também depois de «Marcar vazio») e quadro «Correções de quantidade» (quando, silo, antes, depois, justificação, quem). Início: as secções sem direito aparecem em letra clara (sem «altera / só leitura»). Descarga para a linha: botão «Juntar silos até à quantidade» (mesma designação, ordem FIFO). Enter depois do PIN entra.**
 >

@@ -148,8 +148,10 @@
   }
   function touchSession() { if (S.session) { S.session.last = Date.now(); saveSession(); } }
   const sessTitle = function () { return window.Roles.title(S.session.role, I18n.lang); };
+  // Zhax 14-12-2026: «Gravar» pede sempre o PIN, mesmo com sessão em Início (a sessão só decide que secções se alteram)
+  const PIN_EVERY_SAVE = true;
   function sessWho(pin, scope) {
-    if (!String(pin || '').trim() && FRESH_SCOPES.indexOf(scope) < 0 && sessionOk()) {
+    if (!PIN_EVERY_SAVE && !String(pin || '').trim() && FRESH_SCOPES.indexOf(scope) < 0 && sessionOk()) {
       if (!window.Roles.can(S.session.role, scope)) return Promise.resolve({ err: window.Roles.tx(I18n.lang, 'noRight', { r: sessTitle() }) });
       touchSession();
       return Promise.resolve({ role: S.session.role, title: window.Roles.title(S.session.role, 'pt'), titleEn: window.Roles.title(S.session.role, 'en') });
@@ -181,8 +183,9 @@
   const PIN_KEEP = '[data-keep],[name="auth_pin"],#wa_pin,#restorepin,#hm_pin,[data-mf="pin"],[data-ff="pin"]';
   const RO_ALLOW = '[data-action="tab"],[data-action="sub"],#repday,#repwin,#ps_day,#ps_per,#sh_day,#sh_win,summary';
   function afterRender() {
+    if (window.Drafts) window.Drafts.afterRender();
     const main = $('#main'); if (!main || S.tab === 'settings') return;
-    if (sessionOk()) document.querySelectorAll('#main input[type="password"],#sheet input[type="password"]').forEach(function (i) { if (!i.matches(PIN_KEEP)) (i.closest('label') || i).style.display = 'none'; });
+    if (!PIN_EVERY_SAVE && sessionOk()) document.querySelectorAll('#main input[type="password"],#sheet input[type="password"]').forEach(function (i) { if (!i.matches(PIN_KEEP)) (i.closest('label') || i).style.display = 'none'; });
     if (!canEdit(S.tab)) {
       main.querySelectorAll('input,select,textarea,button').forEach(function (e) { if (!e.matches(RO_ALLOW)) e.disabled = true; });
       main.insertAdjacentHTML('afterbegin', '<div class="banner b-warn" role="status">' + esc(sessionOk() ? t('hm_ro_role').replace('{r}', sessTitle()) : t('hm_ro')) +
@@ -952,7 +955,7 @@
   // CQ (inspecção semanal, tratamento, eventos) — chefes de turno A–D e os quatro de cima; disposição, correcções de stock e de estado
   // (libertar um silo retido) — só Supervisor ou acima
   const SHEET_SCOPE = { out: 'prod', transfer: 'prod', empty: 'prod', opening: 'prod', weekly: 'qc', treat: 'qc', event: 'qc', disp: 'top', adjust: 'top', override: 'top' };
-  function renderSheet() { renderSheet0(); if (S.sheet && sessionOk()) $('#sheet').querySelectorAll('input[type="password"]').forEach(function (i) { if (!i.matches(PIN_KEEP)) (i.closest('label') || i).style.display = 'none'; }); }
+  function renderSheet() { renderSheet0(); if (window.Drafts) window.Drafts.afterRender(); if (!PIN_EVERY_SAVE && S.sheet && sessionOk()) $('#sheet').querySelectorAll('input[type="password"]').forEach(function (i) { if (!i.matches(PIN_KEEP)) (i.closest('label') || i).style.display = 'none'; }); }
   function renderSheet0() {
     const el = $('#sheet');
     if (!S.sheet) { el.hidden = true; el.innerHTML = ''; return; }
@@ -2042,6 +2045,9 @@
 
   // ---------------- arranque / start ----------------
   // O retorno do Dropbox pode ser da sessão de envio (RecSync) ou da de leitura (FeedSync): cada uma só trata o seu.
+  // Zhax 14-12-2026: o que se escreve fica até «Cancelar» ou gravar com sucesso (js/drafts.js)
+  if (window.Drafts) { window.Drafts.init({ roots: ['#main', '#sheet'], view: function () { return S.tab; }, render: render, cancelText: function () { return t('cancel'); }, skip: RO_ALLOW + ',select[name="lang"]' });
+    DB.onWrite(function () { window.Drafts.written(); }); }
   load().then(MU.reload).then(FU.reload).then(SU.reload).then(PS.reload).then(function () {
     render(); DB.persist();
     DB.onWrite(function () { Promise.all([SU.reload(), PS.reload(), MU.reload()]).then(function () { if (S.tab === 'prod' || S.tab === 'maint') render(); }); });

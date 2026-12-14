@@ -17,6 +17,9 @@
       BA01: 'BA01 Recepção 1', BA02: 'BA02 Recepção 2', BA03: 'BA03 Alimentação moagem', BA04: 'BA04 Alimentação moagem',
       comments: 'Comentários', saveLogin: 'Gravar login', logout: 'Logout de turno', acts: 'Actividades feitas', saveLogout: 'Gravar logout', name: 'Nome',
       report: 'Relatório do turno (Excel)', start: 'Início', end: 'Fim', qty: 'Quantidade (kg)', checks: 'Balanças e registos (aviso)',
+      rcTitle: 'Reconciliação do turno', rcStart: 'Início', rcIn: 'Entrou', rcOut: 'Saiu', rcAdj: 'Correcções', rcEnd: 'Fim', rcDiff: 'Diferença', rcExp: 'Esperado', rcGroup: 'Tipo · grau', rcTotal: 'Total', rcGroups: 'Totais por tipo e grau (kg)', rcSilos: 'Movimento de cada silo (kg)',
+      rcLine: 'Início {s} + recebido {i} − descarregado {o} ± correcções {a} = {e} kg esperado · fim {f} kg.', rcOk: 'Bate certo', rcBad: 'Diferença de {d} kg — ver registos fora do turno ou em falta',
+      rcHelp: 'Entrou/Saiu incluem transferências entre silos (no total anulam-se). Correcções = Corrigir quantidade, quantidade inicial e silos marcados vazios. O fim é o stock agora (antes do logout) ou no logout.',
       totTitle: 'Totais do turno', totRec: 'Recebido (camiões)', totTr: 'Transferido entre silos', totOut: 'Descarregado', totTo: 'para {p}',
       chkRec: 'BA01 + BA02 contra as recepções registadas', chkFeed: 'BA03 + BA04 contra as descargas para a linha', diff: 'diferença',
       targets: 'Objectivos', tFeed: 'Enviado para a moagem contra o plano do dia', tTrucks: 'Camiões recebidos contra os esperados',
@@ -28,7 +31,7 @@
       trucksRec: 'Camiões recebidos', sentKg: 'Enviado para B01–B04', recKg: 'Recebido', transfers: 'Transferências entre silos', empties: 'Silos esvaziados',
       stops: 'Paragens (Manut.)', monit: 'Registos de monitorização',
       crew: 'Turma', saveFail: 'Erro ao gravar', xDate: 'Data', xTime: 'Hora', xLot: 'Lote', xGuia: 'Guia', xSupplier: 'Fornecedor', xPlate: 'Matrícula', xCereal: 'Cereal', xColour: 'Cor', xBin: 'Bin', xLine: 'Linha', xOperator: 'Operador', xWarnings: 'Avisos', xFrom: 'De', xTo: 'Para', xKind: 'Tipo', xSilo: 'Silo', xBy: 'Por', xType: 'Tipo', xCode: 'Código', xDur: 'Duração (min)', xFault: 'Falha', xAction: 'Acção', xStock: 'Stock dos silos',
-      pin: 'PIN', pct: '% feito', pctHelp: 'Para cada trabalho do login, quanto ficou feito (0–100 %).', pctNeed: 'Indique o % feito de cada trabalho (0–100)', handover: 'Notas de passagem de turno', pctAvg: 'Média feita',
+      pin: 'PIN', pct: '% feito', pctHelp: 'Para cada trabalho do login, quanto ficou feito (0–100 %).', pctNeed: 'Indique o % feito de cada trabalho (0–100)', handover: 'Notas de passagem de turno', pctAvg: 'Média feita', pctNoLogin: 'Não se escolheram trabalhos no login.', pctOther: 'Outros trabalhos feitos (% feito; em branco = não feito)', pctBad: 'O % tem de estar entre 0 e 100', pctNone: 'Indique o % feito de pelo menos um trabalho',
       jobsEdit: 'A lista edita-se em Definições (PIN).', jobPick: 'Escolha o trabalho', jobOther: 'Outro', jobOtherText: 'Texto (para «Outro»)', jobPickAdd: 'Juntar trabalho', jobOtherNeed: 'Escreva o trabalho «Outro»'
     },
     en: {
@@ -43,6 +46,9 @@
       BA01: 'BA01 Reception 1', BA02: 'BA02 Reception 2', BA03: 'BA03 Feed to mill', BA04: 'BA04 Feed to mill',
       comments: 'Comments', saveLogin: 'Save login', logout: 'Shift logout', acts: 'Activities done', saveLogout: 'Save logout', name: 'Name',
       report: 'Shift report (Excel)', start: 'Start', end: 'End', qty: 'Quantity (kg)', checks: 'Scales and records (warning)',
+      rcTitle: 'Shift reconciliation', rcStart: 'Start', rcIn: 'In', rcOut: 'Out', rcAdj: 'Corrections', rcEnd: 'End', rcDiff: 'Difference', rcExp: 'Expected', rcGroup: 'Type · grade', rcTotal: 'Total', rcGroups: 'Totals by type and grade (kg)', rcSilos: 'Movement of each silo (kg)',
+      rcLine: 'Start {s} + received {i} − discharged {o} ± corrections {a} = {e} kg expected · end {f} kg.', rcOk: 'Reconciles', rcBad: 'Difference of {d} kg — check records outside the shift or missing',
+      rcHelp: 'In/Out include transfers between silos (they cancel out in the total). Corrections = Correct quantity, opening quantity and silos marked empty. End is the stock now (before logout) or at logout.',
       totTitle: 'Shift totals', totRec: 'Received (trucks)', totTr: 'Transferred between silos', totOut: 'Discharged', totTo: 'to {p}',
       chkRec: 'BA01 + BA02 against the recorded intakes', chkFeed: 'BA03 + BA04 against the discharges to the line', diff: 'difference',
       targets: 'Targets', tFeed: 'Sent to the mill against the day plan', tTrucks: 'Trucks received against expected',
@@ -54,7 +60,7 @@
       trucksRec: 'Trucks received', sentKg: 'Sent to B01–B04', recKg: 'Received', transfers: 'Silo transfers', empties: 'Silos emptied',
       stops: 'Stoppages (Maint.)', monit: 'Monitoring records',
       crew: 'Crew', saveFail: 'Save failed', xDate: 'Date', xTime: 'Time', xLot: 'Lot', xGuia: 'Waybill', xSupplier: 'Supplier', xPlate: 'Plate', xCereal: 'Cereal', xColour: 'Colour', xBin: 'Bin', xLine: 'Line', xOperator: 'Operator', xWarnings: 'Warnings', xFrom: 'From', xTo: 'To', xKind: 'Kind', xSilo: 'Silo', xBy: 'By', xType: 'Type', xCode: 'Code', xDur: 'Duration (min)', xFault: 'Fault', xAction: 'Action', xStock: 'Silo stock',
-      pin: 'PIN', pct: '% done', pctHelp: 'For each login job, how much was done (0–100 %).', pctNeed: 'Enter the % done of each job (0–100)', handover: 'Shift handover notes', pctAvg: 'Average done',
+      pin: 'PIN', pct: '% done', pctHelp: 'For each login job, how much was done (0–100 %).', pctNeed: 'Enter the % done of each job (0–100)', handover: 'Shift handover notes', pctAvg: 'Average done', pctNoLogin: 'No jobs were picked at login.', pctOther: 'Other jobs done (% done; blank = not done)', pctBad: 'The % must be between 0 and 100', pctNone: 'Enter the % done of at least one job',
       jobsEdit: 'The list is edited in Settings (PIN).', jobPick: 'Pick the job', jobOther: 'Other', jobOtherText: 'Text (for "Other")', jobPickAdd: 'Add job', jobOtherNeed: 'Write the "Other" job'
     }
   };
@@ -86,6 +92,11 @@
     }
     const jobsList = () => (C.S.settings.shiftJobs = R().normJobs(C.S.settings.shiftJobs));
     // Trabalhos sugeridos pela própria app (estado dos silos, monitorização, plano, preventiva)
+    // trabalhos da app e da lista que não vieram no login (para o % no logout)
+    function extraJobs(li) {
+      const have = (li.jobs || []).map(j => jt(j));
+      return autoJobs(li.prodDay).concat(jobsList()).filter(j => have.indexOf(jt(j)) < 0);
+    }
     function autoJobs(day) {
       const out = [], sil = C.S.settings.silos || [];
       const ss = sil.map(s => ({ s, q: C.siloSt(s) }));
@@ -101,12 +112,12 @@
     const stock = () => (C.S.settings.silos || []).map(s => ({ silo: s.id, kg: C.L.siloContents(s.id, C.S.events).kg }));
     const chips = () => (st.picked || []).map((j, i) => '<span class="chip on">' + esc(jt(j)) + ' <button type="button" class="btn small" data-sact="unpick" data-i="' + i + '">✕</button></span>').join(' ');
     function pickJob() {
-      const v = ($('#sh_jobsel') || {}).value, txt = (($('#sh_extra') || {}).value || '').trim();
+      const v = ($('#sh_jobsel') || {}).value || 'other', txt = (($('#sh_extra') || {}).value || '').trim();
       if (!v) { C.toast(t('jobPick')); return; }
       const j = v === 'other' ? (txt ? txt : null) : (st.offer || [])[Number(v)];
       if (!j) { C.toast(t('jobOtherNeed')); return; }
       st.picked = (st.picked || []).concat([j]);
-      $('#sh_jobs').innerHTML = chips(); $('#sh_jobsel').value = ''; $('#sh_extra').value = '';
+      $('#sh_jobs').innerHTML = chips(); if ($('#sh_jobsel')) $('#sh_jobsel').value = ''; $('#sh_extra').value = '';
     }
     function scaleInputs(prefix, vals) {
       return '<p class="small muted">' + esc(t('scalesHelp')) + '</p><div class="grid2">' + R().SCALES.map(k =>
@@ -126,8 +137,9 @@
           '<div class="lbl strong">' + esc(t('jobs')) + '</div>' +
           (auto.length ? '<div class="small muted">' + esc(t('jobsAuto')) + '</div>' + auto.map((j, i) => '<label class="check"><input type="checkbox" class="sh_job" data-i="' + i + '" checked> ' + esc(jt(j)) + '</label>').join('') : '') +
           // 0.14.1: como na Prodn-Mgt — escolher na lista e juntar (fica como etiqueta, retira-se com ✕); «Outro» leva texto
-          '<div class="grid2"><label>' + esc(t('jobPick')) + '<select id="sh_jobsel"><option value="">—</option>' + jobsList().map((j, i) => '<option value="' + (auto.length + i) + '">' + esc(jt(j)) + '</option>').join('') +
-            '<option value="other">' + esc(t('jobOther')) + '</option></select></label><label>' + esc(t('jobOtherText')) + '<input id="sh_extra"></label></div>' +
+          // Zhax 14-12-2026: a lista toda à vista, para marcar (antes estava escondida num menu com «Juntar»)
+          '<div class="small muted">' + esc(t('jobsList')) + '</div>' + jobsList().map((j, i) => '<label class="check"><input type="checkbox" class="sh_job" data-i="' + (auto.length + i) + '"> ' + esc(jt(j)) + '</label>').join('') +
+          '<label>' + esc(t('jobOtherText')) + '<input id="sh_extra"></label>' +
           '<button type="button" class="btn small" data-sact="pickjob">＋ ' + esc(t('jobPickAdd')) + '</button><div id="sh_jobs" class="chips">' + chips() + '</div>' +
           '<p class="small muted">' + esc(t('jobsEdit')) + '</p>' +
           '<label>' + esc(t('trucks')) + '<input inputmode="numeric" id="sh_trucks"></label>' +
@@ -145,9 +157,11 @@
       if (!lo) {
         const pre = [];   // 0.20.0: os totais estão no cartão acima (sem repetir aqui)
         const stops = st.recs.filter(x => x.kind === 'stop' && x.shift === sid(s)); if (stops.length) pre.push(t('stops') + ': ' + stops.map(x => (x.code || '') + ' ' + (x.durationMin || '') + ' min').join(', '));
-        h += totalsCard(r) + '<div class="card stack"><h2>' + esc(t('logout')) + '</h2><div class="grid2">' + onOff('rec1', li.state.rec1) + onOff('rec2', li.state.rec2) + onOff('feed', li.state.feed) + '</div>' +
+        h += totalsCard(r) + reconCard(s, li, null) + '<div class="card stack"><h2>' + esc(t('logout')) + '</h2><div class="grid2">' + onOff('rec1', li.state.rec1) + onOff('rec2', li.state.rec2) + onOff('feed', li.state.feed) + '</div>' +
           '<div class="lbl strong">' + esc(t('pct')) + ' *</div><p class="small muted">' + esc(t('pctHelp')) + '</p>' +
-          ((li.jobs || []).length ? '<table class="tbl">' + li.jobs.map((j, i) => '<tr><td>' + esc(jt(j)) + '</td><td class="n"><input class="sh_pct" data-i="' + i + '" inputmode="numeric" maxlength="3" style="width:4.5em;display:inline-block"> %</td></tr>').join('') + '</table>' : '<p class="small muted">—</p>') +
+          ((li.jobs || []).length ? '<table class="tbl">' + li.jobs.map((j, i) => '<tr><td>' + esc(jt(j)) + '</td><td class="n"><input class="sh_pct" data-i="' + i + '" inputmode="numeric" maxlength="3" style="width:4.5em;display:inline-block"> %</td></tr>').join('') + '</table>' : '<p class="small muted">' + esc(t('pctNoLogin')) + '</p>') +
+          // Zhax 14-12-2026: os outros trabalhos da lista também aparecem no logout, com o % feito (em branco = não feito)
+          (extraJobs(li).length ? '<div class="lbl strong">' + esc(t('pctOther')) + '</div><table class="tbl">' + extraJobs(li).map((j, i) => '<tr><td>' + esc(jt(j)) + '</td><td class="n"><input class="sh_pctx" data-i="' + i + '" inputmode="numeric" maxlength="3" style="width:4.5em;display:inline-block"> %</td></tr>').join('') + '</table>' : '') +
           '<label>' + esc(t('acts')) + '<textarea id="sh_acts" rows="3">' + esc(pre.join('\n')) + '</textarea></label>' +
           '<label>' + esc(t('handover')) + '<textarea id="sh_handover" rows="2"></textarea></label>' +
           '<label>' + esc(t('comments')) + '<textarea id="sh_comments" rows="2"></textarea></label>' + pinField('sh_pin') +
@@ -155,7 +169,7 @@
         return h;
       }
       const tg = lo.targets;
-      h += totalsCard(r) + '<div class="card stack"><h2>' + esc(t('logout')) + ' · ' + esc(lo.date + ' ' + lo.time) + '</h2>' +
+      h += totalsCard(r) + reconCard(s, li, lo) + '<div class="card stack"><h2>' + esc(t('logout')) + ' · ' + esc(lo.date + ' ' + lo.time) + '</h2>' +
         '<div class="lbl strong">' + esc(t('targets')) + '</div><p class="small">' + esc(t('tFeed')) + ': ' + (tg.feed.planKg === null ? esc(tg.feed.note === 'off' ? t('planOff') : tg.feed.note === 'none' ? t('planNone') : tg.feed.note) : fmtKg(tg.feed.daySentKg) + ' / ' + fmtKg(tg.feed.planKg) + ' kg = ' + (tg.feed.pct === null ? '—' : String(tg.feed.pct).replace('.', ',') + ' %')) + '</p>' +
         '<p class="small">' + esc(t('tTrucks')) + ': ' + tg.trucks.received + ' / ' + (tg.trucks.expected === null ? '—' : tg.trucks.expected) + (tg.trucks.pct === null ? '' : ' = ' + String(tg.trucks.pct).replace('.', ',') + ' %') + '</p>' +
         (lo.jobPct && lo.jobPct.length ? '<table class="tbl small">' + lo.jobPct.map(x => '<tr><td>' + esc(jt(x.job)) + '</td><td class="n">' + x.pct + ' %</td></tr>').join('') + '<tr><td><b>' + esc(t('pctAvg')) + '</b></td><td class="n"><b>' + (lo.pctDone === null || lo.pctDone === undefined ? '—' : String(lo.pctDone).replace('.', ',') + ' %') + '</b></td></tr></table>' : '') +
@@ -171,6 +185,25 @@
         row(t('totRec'), r.trucks, r.receivedKg) + row(t('totTr'), r.transfers.length, r.transferKg) + row(t('totOut'), r.outs.length, r.outKg) +
         Object.keys(r.byPlace).sort().map(k => row('  ' + t('totTo', { p: k }), r.byPlace[k].n, r.byPlace[k].kg)).join('') +
         '<tr><td>' + esc(t('empties')) + '</td><td class="n">' + r.empties.length + '</td><td>' + esc(r.empties.map(e => e.silo).join(', ')) + '</td></tr></table></div>';
+    }
+    // Zhax 14-12-2026: reconciliação do turno — totais por tipo e grau, movimento de cada silo, linha de fecho
+    function reconCard(s, li, lo) {
+      if (!li) return '';
+      const map = a => { const o = {}; (a || []).forEach(x => { o[x.silo] = x.kg; }); return o; };
+      const m = R().siloMovement(sid(s), C.S, C.L.shiftOf, map(li.stockStart), map(lo ? lo.stockEnd : stock()), C.S.settings.silos || []);
+      const k = v => v === null || v === undefined ? '—' : fmtKg(v);
+      const io = x => [k(x.start), k(x.inKg === null ? null : x.inKg + x.trIn), k(x.out === null ? null : x.out + x.trOut), k(x.adj === null ? null : Math.round((x.adj - x.writeOff) * 1000) / 1000), k(x.end),
+        x.diff === null ? '—' : (Math.abs(x.diff) < 0.5 ? '✓' : '<b class="warn">' + k(x.diff) + '</b>')];
+      const head = first => '<tr><th>' + esc(first) + '</th><th class="n">' + esc(t('rcStart')) + '</th><th class="n">' + esc(t('rcIn')) + '</th><th class="n">' + esc(t('rcOut')) + '</th><th class="n">' + esc(t('rcAdj')) + '</th><th class="n">' + esc(t('rcEnd')) + '</th><th class="n">' + esc(t('rcDiff')) + '</th></tr>';
+      const line = (lab, x) => '<tr><td>' + lab + '</td>' + io(x).map(v => '<td class="n">' + v + '</td>').join('') + '</tr>';
+      const T = m.total, ok = T.diff !== null && Math.abs(T.diff) < 0.5;
+      return '<div class="card stack"><h2>' + esc(t('rcTitle')) + '</h2>' +
+        (m.rows.length ? '<p class="small">' + esc(t('rcLine', { s: k(T.start), i: k(T.inKg), o: k(T.out), a: k(Math.round((T.adj - T.writeOff) * 1000) / 1000), e: k(T.expected), f: k(T.end) })) + ' ' +
+          (T.diff === null ? '' : ok ? '<b>✓ ' + esc(t('rcOk')) + '</b>' : '<b class="warn">' + esc(t('rcBad', { d: k(T.diff) })) + '</b>') + '</p>' +
+          '<div class="lbl strong">' + esc(t('rcGroups')) + '</div><div style="overflow-x:auto"><table class="tbl small">' + head(t('rcGroup')) + m.groups.map(g => line(esc(g.group), g)).join('') + line('<b>' + esc(t('rcTotal')) + '</b>', T) + '</table></div>' +
+          '<div class="lbl strong">' + esc(t('rcSilos')) + '</div><div style="overflow-x:auto"><table class="tbl small">' + head(t('xSilo')) + m.rows.map(x => line(esc(x.silo) + '<br><span class="muted">' + esc(x.group) + '</span>', x)).join('') + '</table></div>' +
+          '<p class="small muted">' + esc(t('rcHelp')) + '</p>'
+          : '<p class="small muted">—</p>') + '</div>';
     }
     function scalesOrToast(p) {
       const r = R().readScales(scaleVals(p));
@@ -197,6 +230,10 @@
       // v0.21.0 (Zhax, 27-11-2026): % feito de cada trabalho do login, como na Moagem de Milho
       const jobPct = [...document.querySelectorAll('.sh_pct')].map(x => ({ job: (li.jobs || [])[Number(x.dataset.i)], pct: String(x.value || '').trim() === '' ? null : Number(String(x.value).replace(',', '.')) }));
       if (jobPct.some(x => x.pct === null || !isFinite(x.pct) || x.pct < 0 || x.pct > 100)) { C.toast(t('pctNeed')); return; }
+      const xs = extraJobs(li), more = [...document.querySelectorAll('.sh_pctx')].filter(x => String(x.value || '').trim() !== '').map(x => ({ job: xs[Number(x.dataset.i)], pct: Number(String(x.value).replace(',', '.')), extra: true }));
+      if (more.some(x => !x.job || !isFinite(x.pct) || x.pct < 0 || x.pct > 100)) { C.toast(t('pctBad')); return; }
+      if (!jobPct.length && !more.length) { C.toast(t('pctNone')); return; }
+      jobPct.push(...more);
       const pctDone = jobPct.length ? Math.round(jobPct.reduce((a, x) => a + x.pct, 0) / jobPct.length * 10) / 10 : null;
       const w = await C.who(($('#sh_pin') || {}).value); if (!w) return;
       const by = w.title;
@@ -231,6 +268,12 @@
       add(t('stops'), [[t('xTime'), t('xType'), t('xCode'), t('xDur'), t('xFault'), t('xAction'), t('xBy')], ...st.recs.filter(x => x.kind === 'stop' && x.shift === sid(s)).map(x => [x.time, x.stopKind || x.category, x.code, x.durationMin, x.description, x.action || '', x.by])]);
       const end = lo ? lo.stockEnd : [];
       add(t('xStock'), [[t('xSilo'), t('stockStart') + ' (kg)', t('stockEnd') + ' (kg)'], ...(li.stockStart || []).map(x => [x.silo, x.kg, (end.find(y => y.silo === x.silo) || {}).kg])]);
+      // Zhax 14-12-2026: reconciliação do turno (por tipo e grau, e por silo)
+      const map = a => { const o = {}; (a || []).forEach(x => { o[x.silo] = x.kg; }); return o; };
+      const mv = R().siloMovement(sid(s), C.S, C.L.shiftOf, map(li.stockStart), map(lo ? lo.stockEnd : stock()), C.S.settings.silos || []);
+      const mrow = (lab, x) => [lab, x.start, x.inKg, x.trIn, x.out, x.trOut, x.adj, x.writeOff, x.expected, x.end, x.diff];
+      const mhead = first => [first, t('rcStart'), t('rcIn'), t('rcIn') + ' (transf.)', t('rcOut'), t('rcOut') + ' (transf.)', t('rcAdj'), 'Write-off', t('rcExp'), t('rcEnd'), t('rcDiff')];
+      add(t('rcTitle'), [[t('rcGroups')], mhead(t('rcGroup')), ...mv.groups.map(g => mrow(g.group, g)), mrow(t('rcTotal'), mv.total), [], [t('rcSilos')], mhead(t('xSilo')), ...mv.rows.map(x => mrow(x.silo + ' (' + x.group + ')', x))]);
       X.writeFile(wb, s.day + '_' + (C.lang() === 'en' ? (s.win === 'D' ? 'Day' : 'Night') + '_Silos_Shift-Report' : (s.win === 'D' ? 'Dia' : 'Noite') + '_Silos_Relatorio-Turno') + '.xlsx');
     }
     function issue() {
