@@ -63,6 +63,38 @@
       receivedKg: sum(lots, l => l.kg), sentKg: sum(toBins, e => e.kg), trucks: lots.length,
       transferKg: sum(transfers, e => e.kg), outKg: sum(outs, e => e.kg), byPlace };
   }
+  // Zhax 14-12-2026: reconciliação do turno por silo e por tipo e grau.
+  // start: stock de cada silo no login ({silo: kg}); end: stock no logout (ou agora). Movimentos = registos do turno.
+  // esperado = início + entradas + transf. recebidas − saídas − transf. enviadas + correcções − abatidos (silo marcado vazio)
+  // diferença = fim − esperado (0 quando todos os registos caem dentro do turno)
+  function siloMovement(id, d, shiftOf, start, end, silos) {
+    const inShift = x => x && x.date && shiftOf(x.date, x.time).id === id;
+    const ev = (d.events || []).filter(e => e && !e.test && inShift(e));
+    const ids = (silos || []).map(s => s.id);
+    Object.keys(start || {}).concat(Object.keys(end || {})).forEach(k => { if (ids.indexOf(k) < 0) ids.push(k); });
+    const rows = ids.map(sid => {
+      const m = { silo: sid, start: start && isNum(start[sid]) ? start[sid] : null, inKg: 0, trIn: 0, out: 0, trOut: 0, adj: 0, writeOff: 0, end: end && isNum(end[sid]) ? end[sid] : null };
+      ev.forEach(e => {
+        const k = Number(e.kg) || 0;
+        if (e.type === 'TRANSFER') { if (e.toSilo === sid && e.silo !== sid) m.trIn += k; else if (e.silo === sid && e.toSilo !== sid) m.trOut += k; return; }
+        if (e.silo !== sid) return;
+        if (e.type === 'IN') m.inKg += k; else if (e.type === 'OUT') m.out += k;
+        else if (e.type === 'ADJUST' || e.type === 'OPENING') m.adj += k;
+        else if (e.type === 'EMPTY') m.writeOff += Number(e.writeOff) || 0;
+      });
+      ['inKg', 'trIn', 'out', 'trOut', 'adj', 'writeOff'].forEach(k => { m[k] = r3(m[k]); });
+      m.expected = m.start === null ? null : r3(m.start + m.inKg + m.trIn - m.out - m.trOut + m.adj - m.writeOff);
+      m.diff = m.expected === null || m.end === null ? null : r3(m.end - m.expected);
+      const s = (silos || []).find(x => x.id === sid) || {};
+      m.group = [s.cereal, s.colour, s.grade].filter(Boolean).join(' · ') || '—';
+      return m;
+    });
+    const keys = ['start', 'inKg', 'trIn', 'out', 'trOut', 'adj', 'writeOff', 'expected', 'end', 'diff'];
+    const tot = (list, label) => { const o = { group: label, silos: list.map(x => x.silo) }; keys.forEach(k => { o[k] = list.some(x => x[k] === null) ? null : r3(list.reduce((a, x) => a + x[k], 0)); }); return o; };
+    const used = rows.filter(m => m.start || m.end || m.inKg || m.trIn || m.out || m.trOut || m.adj || m.writeOff);
+    const groups = {}; used.forEach(m => { (groups[m.group] = groups[m.group] || []).push(m); });
+    return { rows: used, groups: Object.keys(groups).sort().map(g => tot(groups[g], g)), total: tot(used, '') };
+  }
   const fmtScale = v => isNum(v) ? Math.round(v).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',') : '';
   const pct = (a, b) => isNum(a) && isNum(b) && b > 0 ? Math.round(a / b * 1000) / 10 : null;
   // Comparação balanças × registos (só aviso): diferença em kg, null se faltar a leitura
@@ -76,7 +108,7 @@
     const rows = ((plan && plan.days && plan.days[day]) || []).filter(r => isNum(r.targetKg));
     return rows.length ? r3(rows.reduce((s, r) => s + r.targetKg, 0)) : null;
   }
-  const api = { fmtScale, jobText, normJobs, SCALES, RECEPTION, FEED, DIRTY_BINS, DEFAULT_JOBS, num, readScales, scaleKg, groupKg, shiftRecords, scaleChecks, planKg, pct };
+  const api = { fmtScale, jobText, normJobs, SCALES, RECEPTION, FEED, DIRTY_BINS, DEFAULT_JOBS, num, readScales, scaleKg, groupKg, shiftRecords, siloMovement, scaleChecks, planKg, pct };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.ShiftRules = api;
 })(typeof window !== 'undefined' ? window : this);

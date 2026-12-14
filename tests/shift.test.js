@@ -29,3 +29,25 @@ console.log('jobs pt/en: OK');
 // 0.14.0: leituras das balanças com vírgula a cada 3 algarismos
 assert.deepStrictEqual([R.num('1,234,567'), R.readScales({ BA01: '2,190,000' }).values.BA01, R.fmtScale(2190000)], [1234567, 2190000, '2,190,000']);
 console.log('scales 1,234,567: OK');
+// 0.24.0 (Zhax, 14-12-2026): reconciliação do turno por silo e por tipo e grau
+{
+  const silos = [{ id: 'S05', cereal: 'Milho', colour: 'Branco', grade: 'G1' }, { id: 'S06', cereal: 'Milho', colour: 'Branco', grade: 'G1' }, { id: 'S07', cereal: 'Milho', colour: 'Amarelo', grade: 'G2' }, { id: 'S08' }];
+  const ev = [
+    { type: 'OUT', silo: 'S05', kg: 8000, date: '2026-12-14', time: '09:00' },
+    { type: 'TRANSFER', silo: 'S05', toSilo: 'S06', kg: 5000, date: '2026-12-14', time: '10:00' },
+    { type: 'IN', silo: 'S07', kg: 30000, date: '2026-12-14', time: '11:00' },
+    { type: 'ADJUST', silo: 'S07', kg: -200, date: '2026-12-14', time: '12:00' },
+    { type: 'OUT', silo: 'S07', kg: 999, date: '2026-12-14', time: '21:00' },          // turno da noite: fora
+    { type: 'OUT', silo: 'S05', kg: 1, date: '2026-12-14', time: '09:30', test: true } // teste: fora
+  ];
+  const m = R.siloMovement('2026-12-14/D', { events: ev }, L.shiftOf, { S05: 50000, S06: 0, S07: 1000, S08: 0 }, { S05: 37000, S06: 5000, S07: 30800, S08: 0 }, silos);
+  const s5 = m.rows.find(x => x.silo === 'S05'), s7 = m.rows.find(x => x.silo === 'S07');
+  assert.deepStrictEqual([s5.out, s5.trOut, s5.expected, s5.diff], [8000, 5000, 37000, 0]);
+  assert.deepStrictEqual([s7.inKg, s7.adj, s7.expected, s7.diff], [30000, -200, 30800, 0]);
+  assert.ok(!m.rows.find(x => x.silo === 'S08'), 'silo sem stock nem movimento não aparece');
+  assert.deepStrictEqual(m.groups.map(g => [g.group, g.start, g.end]), [['Milho · Amarelo · G2', 1000, 30800], ['Milho · Branco · G1', 50000, 42000]]);
+  assert.deepStrictEqual([m.total.start, m.total.inKg, m.total.out, m.total.trIn, m.total.trOut, m.total.expected, m.total.end, m.total.diff], [51000, 30000, 8000, 5000, 5000, 72800, 72800, 0]);
+  const m2 = R.siloMovement('2026-12-14/D', { events: ev }, L.shiftOf, { S05: 50000 }, { S05: 36000 }, silos);
+  assert.strictEqual(m2.rows.find(x => x.silo === 'S05').diff, -1000, 'falta de 1000 kg aparece como diferença');
+  console.log('shift reconciliation: OK');
+}
