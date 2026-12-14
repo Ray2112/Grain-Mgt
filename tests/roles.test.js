@@ -48,3 +48,14 @@ const sha = async s => crypto.createHash('sha256').update(s).digest('hex');
   assert.strictEqual(R2.title('Q2', 'pt'), 'CQ 2'); assert.strictEqual(R2.title('Q1', 'en'), 'QC 1');
   console.log('roles QC OK');
 }
+// Zhax 14-12-2026: Administrador — tudo o que os quatro de cima fazem; só ele abre o quadro dos PIN (âmbito 'admin')
+{
+  const R3 = require('../js/roles.js');
+  assert.deepStrictEqual(R3.ADMIN, ['admin']);
+  assert.ok(R3.ALL.indexOf('admin') >= 0);
+  for (const s of ['prod', 'qc', 'maint', 'fssc', 'settings', 'top', 'admin']) assert.ok(R3.can('admin', s), s);
+  assert.ok(!R3.can('admin', 'report'));
+  for (const k of ['pm', 'head', 'chief', 'sup', 'A', 'Q1']) assert.ok(!R3.can(k, 'admin'), k);
+  assert.strictEqual(R3.title('admin', 'pt'), 'Administrador'); assert.strictEqual(R3.title('admin', 'en'), 'Administrator');
+  console.log('roles admin OK');
+}

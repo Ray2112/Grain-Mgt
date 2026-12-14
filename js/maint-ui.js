@@ -796,7 +796,7 @@ window.MaintUI = function (C) {
     const id = f.itemId || ('ci-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6));
     const old = M.consCatalog(st.entries).find(x => x.itemId === f.itemId), req = String(f.required || '').trim() === '' ? null : M.num(f.required);
     if (req !== null && (isNaN(req) || req < 0)) return errs(['qty']);
-    if ((old ? (old.required === undefined ? null : old.required) : null) !== req && ['pm', 'head', 'chief', 'sup'].indexOf(f.byRole) < 0 && C.who) return C.toast(t('reqOnlyTop'));
+    if ((old ? (old.required === undefined ? null : old.required) : null) !== req && ['admin', 'pm', 'head', 'chief', 'sup'].indexOf(f.byRole) < 0 && C.who) return C.toast(t('reqOnlyTop'));
     await save({ kind: 'consItem', itemId: id, name: f.name.trim(), dims: String(f.dims || '').trim(), descr: String(f.descr || '').trim(), unit: f.unit, required: req, by: f.by.trim() });
   }
 

@@ -9,13 +9,15 @@
   const TOP = ['pm', 'head', 'chief', 'sup'];
   const LEAD = ['A', 'B', 'C', 'D'], MLEAD = ['MA', 'MB', 'MC', 'MD'], FSSC = ['F1', 'F2'];
   const QC = ['Q1', 'Q2'];   // wsl (Zhax, 08-12-2026): CQ 1 e CQ 2 — só Controlo de Qualidade (decisões de lote retido continuam Supervisor ou acima)
-  const ALL = TOP.concat(LEAD, MLEAD, QC, FSSC);
-  const SCOPES = { prod: TOP.concat(LEAD), qc: TOP.concat(LEAD, QC), maint: TOP.concat(MLEAD), fssc: TOP.concat(FSSC), settings: TOP, top: TOP, report: [] };
+  // Zhax 14-12-2026: Administrador — tudo o que os quatro de cima fazem e, sozinho, o quadro dos PIN (definir / repor qualquer PIN)
+  const ADMIN = ['admin'], TOPA = ADMIN.concat(TOP);
+  const ALL = ADMIN.concat(TOP, LEAD, MLEAD, QC, FSSC);
+  const SCOPES = { prod: TOPA.concat(LEAD), qc: TOPA.concat(LEAD, QC), maint: TOPA.concat(MLEAD), fssc: TOPA.concat(FSSC), settings: TOPA, top: TOPA, admin: ADMIN, report: [] };
   const PIN_RE = /^[A-Za-z0-9]{4}$/;
   const T = {
-    pt: { pm: 'Production Manager', head: 'Head Miller', chief: 'Chief Miller', sup: 'Supervisor', leader: 'Chefe de turno {c}', mleader: 'Chefe de turno da manutenção {c}', fssc: 'FSSC {c}', qc: 'CQ {c}',
+    pt: { admin: 'Administrador', pm: 'Production Manager', head: 'Head Miller', chief: 'Chief Miller', sup: 'Supervisor', leader: 'Chefe de turno {c}', mleader: 'Chefe de turno da manutenção {c}', fssc: 'FSSC {c}', qc: 'CQ {c}',
       need: 'Introduza o PIN', wrong: 'PIN errado ({n} tentativa(s) restante(s))', locked: 'PIN bloqueado: tente daqui a {m} min', notSet: 'Ainda não há PIN definido (Definições → PIN)', noRight: 'O PIN de {r} não altera esta secção', nocrypto: 'Este navegador não permite verificar o PIN' },
-    en: { pm: 'Production Manager', head: 'Head Miller', chief: 'Chief Miller', sup: 'Supervisor', leader: 'Shift leader {c}', mleader: 'Maintenance leader {c}', fssc: 'FSSC {c}', qc: 'QC {c}',
+    en: { admin: 'Administrator', pm: 'Production Manager', head: 'Head Miller', chief: 'Chief Miller', sup: 'Supervisor', leader: 'Shift leader {c}', mleader: 'Maintenance leader {c}', fssc: 'FSSC {c}', qc: 'QC {c}',
       need: 'Enter PIN', wrong: 'Wrong PIN ({n} attempt(s) left)', locked: 'PIN locked: try again in {m} min', notSet: 'No PIN set yet (Settings → PIN)', noRight: 'The {r} PIN cannot change this section', nocrypto: 'This browser cannot check the PIN' }
   };
   const fill = (s, v) => { Object.keys(v || {}).forEach(k => { s = s.split('{' + k + '}').join(v[k]); }); return s; };
@@ -57,6 +59,6 @@
     }
     return { who, makePin, ok };
   }
-  const api = { TOP, LEAD, MLEAD, QC, FSSC, ALL, SCOPES, PIN_RE, title, can, allowed, make, tx };
+  const api = { ADMIN, TOP, LEAD, MLEAD, QC, FSSC, ALL, SCOPES, PIN_RE, title, can, allowed, make, tx };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Roles = api;
 })(typeof window !== 'undefined' ? window : this);
