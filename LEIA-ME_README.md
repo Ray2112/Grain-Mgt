@@ -1,4 +1,9 @@
-# FMO - Silo Cereais (antes Grain-Mgt) · v0.23.0
+# FMO - Silo Cereais (antes Grain-Mgt) · v0.24.0
+
+> **v0.24.0 — Separadores de baixo numa só linha, como na Moagem de Milho.**
+>
+> *EN:* Bottom tabs on a single line, as in Maize Mill.
+>
 
 > **v0.23.0 — Nova função Administrador (PIN próprio, faz tudo o que os quatro de cima fazem). Com PIN de Administrador definido, só ele vê e altera o quadro dos PIN em Definições e repõe qualquer PIN sem o antigo. Telemóveis já em uso ficam como estavam até se definir o PIN de Administrador (pede o PIN do Chief Miller). Silos: botão «Corrigir quantidade» em cada silo (PIN de Supervisor ou acima e justificação; serve também depois de «Marcar vazio») e quadro «Correções de quantidade» (quando, silo, antes, depois, justificação, quem). Início: as secções sem direito aparecem em letra clara (sem «altera / só leitura»). Descarga para a linha: botão «Juntar silos até à quantidade» (mesma designação, ordem FIFO). Enter depois do PIN entra.**
 >
