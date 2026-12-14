@@ -134,7 +134,7 @@
   // e gravam o título da função; as secções sem direito ficam só leitura. Termina ao fim de 30 min sem uso ou na mudança de turno.
   // Decisões dos quatro de cima ('top') e Definições pedem sempre o PIN escrito. Fica só neste telemóvel.
   const SESSION_IDLE = 30 * 60000, SESSION_KEY = 'fmo.grain.session', FRESH_SCOPES = ['top', 'settings'];
-  const ROLE_GROUPS = { mgmt: ['pm', 'head', 'chief'], sup: ['sup'], leader: window.Roles.LEAD, maint: window.Roles.MLEAD, qc: window.Roles.QC, fssc: window.Roles.FSSC };
+  const ROLE_GROUPS = { mgmt: ['pm', 'head', 'chief'], sup: ['sup'], leader: window.Roles.LEAD, maint: window.Roles.MLEAD, qc: window.Roles.QC, fssc: window.Roles.FSSC, admin: window.Roles.ADMIN };
   const TAB_SCOPE = { prod: 'prod', qc: 'qc', maint: 'maint', fssc: 'fssc' };
   const shiftKey = function () { const sh = L.shiftOf(L.today(), L.nowTime()); return sh.date + '/' + sh.window; };
   const rolePins = function () { return (S.settings && S.settings.rolePins) || {}; };
@@ -184,12 +184,13 @@
     }
   }
   // ----- Início: idioma, sessão e resumo da semana (segunda até hoje) -----
+  // Zhax 14-12-2026: sem «altera / só leitura» — as secções que a função altera a negrito, as outras em letra clara
   function homeView() {
     const ok = sessionOk(), secs = ['prod', 'qc', 'maint', 'fssc'];
     let h = '<form id="langform" class="card stack" novalidate><h2>' + esc(t('language')) + '</h2><select name="lang"><option value="pt" ' + (I18n.lang === 'pt' ? 'selected' : '') + '>Português</option><option value="en" ' + (I18n.lang === 'en' ? 'selected' : '') + '>English</option></select></form>';
     h += '<div class="card stack"><h2>' + esc(t('hm_session')) + '</h2>' + (ok
       ? '<p><b>' + esc(sessTitle()) + '</b> · ' + esc(t('hm_since').replace('{h}', new Date(S.session.at).toTimeString().slice(0, 5))) + '</p><p class="small">' +
-        secs.map(function (v) { return esc(t('tab_' + v)) + ': <b>' + esc(canEdit(v) ? t('hm_edit') : t('hm_read')) + '</b>'; }).join(' · ') + '</p><button type="button" class="btn" data-action="hm-logout">' + esc(t('hm_logout')) + '</button>'
+        secs.map(function (v) { return canEdit(v) ? '<b>' + esc(t('tab_' + v)) + '</b>' : '<span class="ro-light">' + esc(t('tab_' + v)) + '</span>'; }).join(' · ') + '</p><button type="button" class="btn" data-action="hm-logout">' + esc(t('hm_logout')) + '</button>'
       : '<label>' + esc(t('hm_role')) + ' *<select id="hm_grp"><option value="">—</option>' + Object.keys(ROLE_GROUPS).map(function (g) { return '<option value="' + g + '">' + esc(t('hmg_' + g)) + '</option>'; }).join('') + '</select></label>' +
         '<label>' + esc(t('pin')) + ' *<input id="hm_pin" type="password" maxlength="4" autocomplete="off"></label><button type="button" class="btn primary block" data-action="hm-login">' + esc(t('hm_login')) + '</button>' +
         (noPins() ? '<p class="small muted">' + esc(t('pin_first')) + '</p>' : '')) + '<p class="small muted">' + esc(t('hm_note')) + '</p></div>';
@@ -213,7 +214,7 @@
       '<tr><td><b>' + esc(t('wk_total')) + '</b></td><td class="n"><b>' + sum('trucks') + '</b></td><td class="n"><b>' + n0(sum('kg')) + '</b></td><td class="n"><b>' + n0(sum('out')) + '</b></td><td class="n"><b>' + sum('stops') + '</b></td></tr></table></div>' +
       '<h3>' + esc(PS.t('byKind')) + '</h3>' + (Object.keys(byK).length ? '<div class="small">' + window.Maint.STOP_KINDS.filter(function (k) { return byK[k]; }).map(function (k) { return esc(PS.t('k_' + k)) + ': <b>' + byK[k] + ' min</b>'; }).join(' · ') + '</div>' : '<p class="small muted">' + esc(t('hm_nodata')) + '</p>') + '</div>';
   }
-  const topPinSet = function () { return window.Roles.TOP.some(function (k) { return S.settings.rolePins && S.settings.rolePins[k]; }); };
+  const topPinSet = function () { return window.Roles.ADMIN.concat(window.Roles.TOP).some(function (k) { return S.settings.rolePins && S.settings.rolePins[k]; }); };
   const pinLabel = function (name, lab, keep) { return '<label>' + esc(lab || t('pin')) + ' *<input name="' + name + '" type="password" maxlength="4" autocomplete="off"' + (keep ? ' data-keep="1"' : '') + '></label>'; };
   const roleName = function (k) { return window.Roles.ALL.indexOf(k) >= 0 ? window.Roles.title(k, I18n.lang) : t('role_' + k); };
   // Bloco de autorização (fora do grau, prioridade, silo de outro grau): PIN de Supervisor ou acima + motivo
@@ -742,8 +743,10 @@
       const dis = c.kg > 0 && !blockOut ? '' : ' disabled';
       h += '<div class="grid2"><button class="btn small" data-action="discharge" data-silo="' + esc(s.id) + '"' + dis + '>' + esc(t('act_out_short')) + '</button>' +
         '<button class="btn small" data-action="silo-transfer" data-silo="' + esc(s.id) + '"' + dis + '>' + esc(t('act_transfer')) + '</button>' +
-        '<button class="btn small" data-action="silo-empty" data-silo="' + esc(s.id) + '">' + esc(t('act_empty')) + '</button></div></div>';
+        '<button class="btn small" data-action="silo-empty" data-silo="' + esc(s.id) + '">' + esc(t('act_empty')) + '</button>' +
+        '<button class="btn small" data-action="corr-stock" data-silo="' + esc(s.id) + '">' + esc(t('corr_stock')) + '</button></div></div>';   // Zhax 14-12-2026: corrigir a quantidade no próprio silo (PIN Supervisor ou acima + justificação)
     });
+    h += corrLog();
     const evs = L.sortEvents(S.events).reverse().slice(0, 50);
     h += '<h2>' + esc(t('events')) + '</h2>';
     h += evs.length ? evs.map(function (e) {
@@ -752,6 +755,20 @@
         '<div class="muted">' + esc(e.date) + ' ' + esc(e.time) + (e.lots && e.lots.length ? ' · ' + e.lots.map(function (x) { return esc(L.lotLabel(S.lots, x)); }).join(', ') : '') + (e.prodLot ? ' · ' + esc(e.prodLot) : '') + (e.operator ? ' · ' + esc(e.operator) : '') + '</div></div><div>' + (e.kg ? fmtKg(e.kg) : (e.type === 'EMPTY' && e.writeOff ? '−' + fmtKg(e.writeOff) : '')) + '</div></div>';
     }).join('') : '<p class="muted">' + esc(t('no_events')) + '</p>';
     return h;
+  }
+
+  // Zhax 14-12-2026: registo das correcções de quantidade (quando, quem, silo, antes → depois, justificação)
+  function corrLog() {
+    const adj = L.sortEvents(S.events.filter(function (e) { return e.type === 'ADJUST'; })).reverse();
+    let h = '<details class="card"><summary><b>' + esc(t('corr_log')) + '</b> (' + adj.length + ')</summary><p class="small muted">' + esc(t('corr_note')) + '</p>';
+    if (!adj.length) return h + '<p class="muted small">' + esc(t('corr_log_none')) + '</p></details>';
+    h += '<div class="tablewrap"><table class="tbl small"><tr><th>' + esc(t('date')) + '</th><th>' + esc(t('silo')) + '</th><th>' + esc(t('corr_before')) + '</th><th>' + esc(t('corr_after')) + '</th><th>' + esc(t('corr_reason')) + '</th><th>' + esc(t('corr_by')) + '</th></tr>' +
+      adj.slice(0, 100).map(function (e) {
+        const from = L.num(e.from), to = L.num(e.to);
+        return '<tr><td>' + esc(e.date) + ' ' + esc(e.time) + '</td><td class="mono">' + esc(e.silo) + '</td><td>' + (from === null || isNaN(from) ? '—' : fmtKg(from)) + '</td><td>' + (to === null || isNaN(to) ? '—' : fmtKg(to)) +
+          '</td><td>' + esc(e.reason || e.notes || '') + '</td><td>' + esc(e.operator || '') + '</td></tr>';
+      }).join('') + '</table></div>';
+    return h + '</details>';
   }
 
   // Conciliação com a Mill-QC: descargas para as bins (esta app) vs receção nas bins (ficheiro). Tolerância 0 kg (P4).
@@ -957,6 +974,7 @@
       const bal = L.siloContents(sh.silo, S.events).kg;
       h += '<p class="warn">' + esc(t('confirm_empty')) + '</p>';
       if (bal > 0) h += '<p class="warn"><b>' + esc(t('writeoff_warn')) + ' ' + fmtKg(bal) + '.</b> ' + esc(t('writeoff_reason_needed')) + '</p>' + sInput('reason', t('writeoff_reason') + ' *');
+      h += '<p class="small muted">' + esc(t('empty_then_corr')) + '</p>';
     }
     if (sh.kind === 'opening') {
       h += '<p class="small muted">' + esc(t('opening_note')) + '</p>' + sInput('kg', t('opening_kg') + ' *', DEC);
@@ -1485,7 +1503,7 @@
   function settingsView() {
     const s = S.settings;
     let h = '<form id="langform" class="card stack" novalidate><h2>' + esc(t('language')) + '</h2><select name="lang"><option value="pt" ' + (s.lang === 'pt' ? 'selected' : '') + '>Português</option><option value="en" ' + (s.lang === 'en' ? 'selected' : '') + '>English</option></select></form>';
-    h += rolePinCard();
+    h += pinSection();
     if (!S.unlocked) {
       h += '<form id="unlockform" class="card stack" novalidate><h2>🔒 ' + esc(t('protected')) + '</h2><p class="small muted">' + esc(t('protected_note')) + '</p>' + protSummary();
       h += topPinSet() ? '<div class="grid2b"><input name="unlockpin" type="password" maxlength="4" autocomplete="off" aria-label="' + esc(t('pin')) + '" placeholder="' + esc(t('pin')) + '"><button class="btn primary" type="submit">' + esc(t('unlock')) + '</button></div>'
@@ -1511,16 +1529,32 @@
     }, 0);
     return h;
   }
+  // Zhax 14-12-2026: com PIN de Administrador definido, o quadro dos PIN só abre com esse PIN (nem os quatro de cima o vêem).
+  // Sem PIN de Administrador (telemóveis já em uso) fica como antes, para ninguém ficar bloqueado; definir o do Administrador
+  // pela primeira vez pede o PIN do Chief Miller (como mudar um PIN já definido).
+  function pinSection() {
+    const rp = S.settings.rolePins || {};
+    if (!rp.admin || S.pinAdmin) return rolePinCard();
+    return '<div class="card stack"><h2>🔒 ' + esc(t('pin_title')) + '</h2><p class="small muted">' + esc(t('pin_admin_only')) + '</p><div class="grid2b">' +
+      '<input id="pinAdminOpen" type="password" maxlength="4" autocomplete="off" aria-label="' + esc(t('pin_admin')) + '" placeholder="' + esc(t('pin_admin')) + '">' +
+      '<button type="button" class="btn primary" data-action="pin-admin-open">' + esc(t('unlock')) + '</button></div></div>';
+  }
+  async function pinAdminOpen() {
+    const w = await RP.who(($('#pinAdminOpen') || {}).value, 'admin');
+    if (w.err) { toast(w.err); return; }
+    S.pinAdmin = true; render();
+  }
   // Quadro dos PIN por função (como na Moagem de Milho): estado e PIN novo de cada função
   function rolePinCard() {
-    const rp = S.settings.rolePins || {}, any = window.Roles.ALL.some(function (k) { return rp[k]; });
-    return '<div class="card stack"><h2>' + esc(t('pin_title')) + '</h2><p class="small muted">' + esc(t('pin_roles_note')) + '</p><div class="tablewrap"><table class="tbl"><tr><th></th><th>' + esc(t('status')) + '</th><th>' + esc(t('pin_new')) + '</th></tr>' +
+    const rp = S.settings.rolePins || {}, any = window.Roles.ALL.some(function (k) { return rp[k]; }), adm = !!(rp.admin && S.pinAdmin);
+    return '<div class="card stack"><h2>' + esc(t('pin_title')) + '</h2><p class="small muted">' + esc(adm ? t('pin_admin_note') : t('pin_roles_note')) + '</p>' + (rp.admin ? '' : '<p class="warn small">' + esc(t('pin_admin_first')) + '</p>') + '<div class="tablewrap"><table class="tbl"><tr><th></th><th>' + esc(t('status')) + '</th><th>' + esc(t('pin_new')) + '</th></tr>' +
       window.Roles.ALL.map(function (k) {
         return '<tr><td>' + esc(roleName(k)) + '</td><td><span class="badge ' + (rp[k] ? 'b-ACCEPTED' : 'b-HELD') + '">' + esc(rp[k] ? t('pin_is_set_short') : t('pin_not_set_short')) + '</span></td>' +
           '<td><input data-rpin="' + k + '" type="password" maxlength="4" autocomplete="new-password" style="width:6em"></td></tr>';
       }).join('') + '</table></div>' +
-      (any ? '<label>' + esc(t('pin_chief_change')) + '<input id="pinChief" type="password" maxlength="4" autocomplete="off"></label>' : '') +
-      '<button type="button" class="btn primary" data-action="rpin-save">' + esc(t('pin_save')) + '</button></div>';
+      (any && !adm ? '<label>' + esc(t('pin_chief_change')) + '<input id="pinChief" type="password" maxlength="4" autocomplete="off"></label>' : '') +
+      '<button type="button" class="btn primary" data-action="rpin-save">' + esc(t('pin_save')) + '</button>' +
+      (adm ? '<button type="button" class="btn" data-action="pin-admin-close">' + esc(t('pin_admin_close')) + '</button>' : '') + '</div>';
   }
   async function rolePinSave() {
     const R = window.Roles, rp = Object.assign({}, S.settings.rolePins || {});
@@ -1531,7 +1565,9 @@
     if (nw.some(function (x, i) { return nw.some(function (y, j) { return j !== i && y.pin === x.pin; }); })) { toast(t('pin_dup')); return; }
     try {
       for (const x of nw) for (const k of R.ALL) if (k !== x.role && !nw.some(function (y) { return y.role === k; }) && await RP.ok(rp[k], x.pin)) { toast(t('pin_dup')); return; }
-      if (nw.some(function (x) { return rp[x.role]; })) {   // mudar um PIN já definido: PIN do Chief Miller (sem Chief Miller definido: um dos quatro de cima)
+      if (rp.admin && !S.pinAdmin) { toast(t('pin_admin_only')); return; }   // Zhax 14-12-2026: só o Administrador
+      const anySet = R.ALL.some(function (k) { return rp[k]; });
+      if (!rp.admin && nw.some(function (x) { return rp[x.role] || (x.role === 'admin' && anySet); })) {   // mudar um PIN já definido (ou o 1.º PIN de Administrador): PIN do Chief Miller (sem Chief Miller definido: um dos quatro de cima)
         const w = await RP.who(($('#pinChief') || {}).value, 'top');
         if (w.err) { toast(w.err); return; }
         if (rp.chief && w.role !== 'chief') { toast(t('pin_chief_only')); return; }
@@ -1680,7 +1716,7 @@
     const a = b.dataset.action;
     if (a === 'hm-login') { sessionLogin(); return; }
     if (a === 'hm-logout') { sessionLogout(); return; }
-    if (a === 'tab') { if (S.tab === 'settings' && b.dataset.tab !== 'settings') { S.unlocked = false; } S.tab = b.dataset.tab; if (b.dataset.sub) S.sub[S.tab] = b.dataset.sub; S.sheet = null; render(); window.scrollTo(0, 0); }
+    if (a === 'tab') { if (S.tab === 'settings' && b.dataset.tab !== 'settings') { S.unlocked = false; S.pinAdmin = false; } S.tab = b.dataset.tab; if (b.dataset.sub) S.sub[S.tab] = b.dataset.sub; S.sheet = null; render(); window.scrollTo(0, 0); }
     if (a === 'sub') { S.sub[b.dataset.tab] = b.dataset.sub; S.sheet = null; render(); window.scrollTo(0, 0); return; }
     if (a === 'new-lot') { S.form = newForm(); S.formAt = 'prod'; render(); window.scrollTo(0, 0); }
     if (a === 'cycle') { S.cycleLot = b.dataset.id; render(); return; }
@@ -1721,6 +1757,8 @@
     if (a === 'recon-refresh') { refreshRecon(); return; }
     if (a === 'warn-clear') { clearWarnings(); return; }
     if (a === 'rpin-save') { rolePinSave(); return; }
+    if (a === 'pin-admin-open') { pinAdminOpen(); return; }
+    if (a === 'pin-admin-close') { S.pinAdmin = false; render(); return; }
     if (a === 'rep-xlsx') { reportXlsx(); return; }
     if (a === 'reccat') { S.recCat = b.dataset.cat || ''; render(); return; }
     if (a === 'out-add') { // alterna: seleciona / desseleciona (ordem de descarga = ordem de seleção)
@@ -1741,7 +1779,7 @@
     if (a === 'close-sheet') { S.sheet = null; renderSheet(); }
     if (a === 'export-xlsx') exportXlsx();
     if (a === 'backup') backup(false).then(render);
-    if (a === 'lock') { S.unlocked = false; load().then(render); }
+    if (a === 'lock') { S.unlocked = false; S.pinAdmin = false; load().then(render); }
     if (a === 'add-silo') { keepProtDraft(); S.settings.silos.push({ id: 'S' + String(S.settings.silos.length + 1).padStart(2, '0'), cap: '', cereal: '', colour: '', grade: '', points: '1', _new: true }); render(); }
     if (a === 'rm-silo') { keepProtDraft(); const x = S.settings.silos[+b.dataset.i]; if (x && !(siloHasHistory(x.id) && !x._new)) S.settings.silos.splice(+b.dataset.i, 1); render(); }
     if (a === 'add-sup') { readGeneral($('#generalform')); S.settings.suppliers.push(' '); render(); }

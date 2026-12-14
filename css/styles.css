@@ -102,3 +102,5 @@ input[readonly]{background:#F1EEE6;color:var(--muted)}
 
 /* 2.13.1 / 0.17.1 (Zhax, 15-11-2026): logótipo Carrinho no cabeçalho, num painel branco (o ficheiro tem fundo branco) */
 .logo{height:30px;width:auto;background:#fff;border-radius:6px;padding:3px 6px;display:block;flex:none}
+.ro-light{color:#9EA2A6;font-weight:400}
+.tbl{border-collapse:collapse;width:100%}.tbl td,.tbl th{padding:4px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
