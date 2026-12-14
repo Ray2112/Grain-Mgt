@@ -171,6 +171,12 @@
     });
   }
   function sessionLogout() { S.session = null; saveSession(); toast(t('hm_out')); S.tab = 'home'; render(); }
+  // Zhax 14-12-2026: Enter depois do PIN entra (Início) / abre os PIN (Administrador)
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter' || !e.target) return;
+    if (e.target.id === 'hm_pin') { e.preventDefault(); sessionLogin(); }
+    else if (e.target.id === 'pinAdminOpen') { e.preventDefault(); pinAdminOpen(); }
+  });
   // Depois de desenhar: PIN dos registos escondido com sessão; secções sem direito só leitura
   const PIN_KEEP = '[data-keep],[name="auth_pin"],#wa_pin,#restorepin,#hm_pin,[data-mf="pin"],[data-ff="pin"]';
   const RO_ALLOW = '[data-action="tab"],[data-action="sub"],#repday,#repwin,#ps_day,#ps_per,#sh_day,#sh_win,summary';
@@ -1038,6 +1044,18 @@
   function stocked() {
     return S.settings.silos.map(function (s) { const ss = siloSt(s); return { s: s, kg: ss.kg, ss: ss }; }).filter(function (x) { return x.kg > 0; });
   }
+  // Silos ainda por escolher, da mesma designação do 1.º silo escolhido (ou da única designação com grão), pela ordem FIFO
+  function fillCandidates() {
+    const sh = S.sheet, G = window.Fifo.queues(S.settings.silos, S.events, fifoKg);
+    const first = sh.order.length ? siloById(sh.order[0]) : null;
+    const g = first ? G.find(function (x) { return x.cereal === (first.cereal || '') && x.colour === (first.colour || '') && x.grade === (first.grade || ''); }) : (G.length === 1 ? G[0] : null);
+    return g ? g.silos.map(function (x) { return x.id; }).filter(function (id) { return sh.order.indexOf(id) < 0; }) : [];
+  }
+  function outFill() {
+    const c = fillCandidates();
+    for (let i = 0; i < c.length && outPlan().a.short > 0; i++) S.sheet.order = S.sheet.order.concat([c[i]]);
+    updateSheetDyn();
+  }
   function outPlan() {
     const kg = roundKg(L.num(sv('kg'), 'kg'));
     const slots = S.sheet.order.map(function (id) { return { id: id, avail: Math.max(0, L.siloContents(id, S.events).kg) }; });
@@ -1092,6 +1110,8 @@
       if (p.kg !== null && !isNaN(p.kg) && p.kg > 0) {
         h += '<p class="small">' + esc(t('kg_read_as')) + ' ' + fmtKg(p.kg) + '</p>';
         if (p.a.short > 0) h += '<p class="warn small">' + esc(t('short_stock')) + ' ' + fmtKg(p.a.short) + ' — ' + esc(sh.order.length < 2 ? t('short_need_queue') : t('short_last_silo').replace('{s}', sh.order[sh.order.length - 1])) + '</p>';
+        // Zhax 14-12-2026: escolher automaticamente os silos (mesma designação, ordem FIFO) até cobrir a quantidade
+        if (p.a.short > 0 && fillCandidates().length) h += '<button type="button" class="btn small" data-action="out-fill">' + esc(t('out_fill')) + '</button>';
         const reds = sh.order.filter(function (id) { const q = siloSt(siloById(id)); return q.holdWarn || q.rejectWarn; });
         if (reds.length) h += '<p class="warn small">⚠ ' + esc(reds.join(', ') + ': ' + t('warn_red_short')) + '</p>';
       }
@@ -1767,6 +1787,7 @@
       updateSheetDyn();
     }
     if (a === 'silo-opening') openSheet('opening', { silo: b.dataset.silo });
+    if (a === 'out-fill') { outFill(); return; }
     if (a === 'out-rm') { S.sheet.order = S.sheet.order.filter(function (x) { return x !== b.dataset.silo; }); updateSheetDyn(); }
     if (a === 'silo-transfer') openSheet('transfer', { silo: b.dataset.silo });
     if (a === 'silo-empty') openSheet('empty', { silo: b.dataset.silo });
