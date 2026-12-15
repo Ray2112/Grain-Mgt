@@ -1,4 +1,9 @@
-# FMO - Silo Cereais (antes Grain-Mgt) · v0.24.0
+# FMO - Silo Cereais (antes Grain-Mgt) · v0.24.1
+
+> **v0.24.1 — Logout: deixou de exigir o % de pelo menos um trabalho quando o login não tinha trabalhos (só o % dos trabalhos do login é obrigatório). O logout não pede leituras dos silos.**
+>
+> *EN:* Logout: no longer requires the % of at least one job when the login had no jobs (only the % of the login jobs is required). Logout asks for no silo readings.
+>
 
 > **v0.24.0 — Separadores de baixo numa só linha, como na Moagem de Milho. Gravar pede sempre o PIN, mesmo com sessão em Início (a sessão só decide que secções se alteram). O que se escreve fica no ecrã até «Cancelar» ou até gravar com sucesso; «Cancelar» junto de cada Gravar. Turno: todos os trabalhos da lista à vista no login (marcar); no logout, os outros trabalhos da lista também com % feito. Novo cartão «Reconciliação do turno»: início + recebido − descarregado ± correcções = esperado, comparado com o fim; totais por tipo e grau e movimento de cada silo (também no Excel do turno).**
 >

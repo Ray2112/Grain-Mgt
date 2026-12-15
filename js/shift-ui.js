@@ -31,7 +31,7 @@
       trucksRec: 'Camiões recebidos', sentKg: 'Enviado para B01–B04', recKg: 'Recebido', transfers: 'Transferências entre silos', empties: 'Silos esvaziados',
       stops: 'Paragens (Manut.)', monit: 'Registos de monitorização',
       crew: 'Turma', saveFail: 'Erro ao gravar', xDate: 'Data', xTime: 'Hora', xLot: 'Lote', xGuia: 'Guia', xSupplier: 'Fornecedor', xPlate: 'Matrícula', xCereal: 'Cereal', xColour: 'Cor', xBin: 'Bin', xLine: 'Linha', xOperator: 'Operador', xWarnings: 'Avisos', xFrom: 'De', xTo: 'Para', xKind: 'Tipo', xSilo: 'Silo', xBy: 'Por', xType: 'Tipo', xCode: 'Código', xDur: 'Duração (min)', xFault: 'Falha', xAction: 'Acção', xStock: 'Stock dos silos',
-      pin: 'PIN', pct: '% feito', pctHelp: 'Para cada trabalho do login, quanto ficou feito (0–100 %).', pctNeed: 'Indique o % feito de cada trabalho (0–100)', handover: 'Notas de passagem de turno', pctAvg: 'Média feita', pctNoLogin: 'Não se escolheram trabalhos no login.', pctOther: 'Outros trabalhos feitos (% feito; em branco = não feito)', pctBad: 'O % tem de estar entre 0 e 100', pctNone: 'Indique o % feito de pelo menos um trabalho',
+      pin: 'PIN', pct: '% feito', pctHelp: 'Para cada trabalho do login, quanto ficou feito (0–100 %).', pctNeed: 'Indique o % feito de cada trabalho (0–100)', handover: 'Notas de passagem de turno', pctAvg: 'Média feita', pctNoLogin: 'Não se escolheram trabalhos no login.', pctOther: 'Outros trabalhos feitos (% feito; em branco = não feito)', pctBad: 'O % tem de estar entre 0 e 100',
       jobsEdit: 'A lista edita-se em Definições (PIN).', jobPick: 'Escolha o trabalho', jobOther: 'Outro', jobOtherText: 'Texto (para «Outro»)', jobPickAdd: 'Juntar trabalho', jobOtherNeed: 'Escreva o trabalho «Outro»'
     },
     en: {
@@ -60,7 +60,7 @@
       trucksRec: 'Trucks received', sentKg: 'Sent to B01–B04', recKg: 'Received', transfers: 'Silo transfers', empties: 'Silos emptied',
       stops: 'Stoppages (Maint.)', monit: 'Monitoring records',
       crew: 'Crew', saveFail: 'Save failed', xDate: 'Date', xTime: 'Time', xLot: 'Lot', xGuia: 'Waybill', xSupplier: 'Supplier', xPlate: 'Plate', xCereal: 'Cereal', xColour: 'Colour', xBin: 'Bin', xLine: 'Line', xOperator: 'Operator', xWarnings: 'Warnings', xFrom: 'From', xTo: 'To', xKind: 'Kind', xSilo: 'Silo', xBy: 'By', xType: 'Type', xCode: 'Code', xDur: 'Duration (min)', xFault: 'Fault', xAction: 'Action', xStock: 'Silo stock',
-      pin: 'PIN', pct: '% done', pctHelp: 'For each login job, how much was done (0–100 %).', pctNeed: 'Enter the % done of each job (0–100)', handover: 'Shift handover notes', pctAvg: 'Average done', pctNoLogin: 'No jobs were picked at login.', pctOther: 'Other jobs done (% done; blank = not done)', pctBad: 'The % must be between 0 and 100', pctNone: 'Enter the % done of at least one job',
+      pin: 'PIN', pct: '% done', pctHelp: 'For each login job, how much was done (0–100 %).', pctNeed: 'Enter the % done of each job (0–100)', handover: 'Shift handover notes', pctAvg: 'Average done', pctNoLogin: 'No jobs were picked at login.', pctOther: 'Other jobs done (% done; blank = not done)', pctBad: 'The % must be between 0 and 100',
       jobsEdit: 'The list is edited in Settings (PIN).', jobPick: 'Pick the job', jobOther: 'Other', jobOtherText: 'Text (for "Other")', jobPickAdd: 'Add job', jobOtherNeed: 'Write the "Other" job'
     }
   };
@@ -232,7 +232,7 @@
       if (jobPct.some(x => x.pct === null || !isFinite(x.pct) || x.pct < 0 || x.pct > 100)) { C.toast(t('pctNeed')); return; }
       const xs = extraJobs(li), more = [...document.querySelectorAll('.sh_pctx')].filter(x => String(x.value || '').trim() !== '').map(x => ({ job: xs[Number(x.dataset.i)], pct: Number(String(x.value).replace(',', '.')), extra: true }));
       if (more.some(x => !x.job || !isFinite(x.pct) || x.pct < 0 || x.pct > 100)) { C.toast(t('pctBad')); return; }
-      if (!jobPct.length && !more.length) { C.toast(t('pctNone')); return; }
+      // Zhax 15-12-2026: nada além do % dos trabalhos do login segura o logout
       jobPct.push(...more);
       const pctDone = jobPct.length ? Math.round(jobPct.reduce((a, x) => a + x.pct, 0) / jobPct.length * 10) / 10 : null;
       const w = await C.who(($('#sh_pin') || {}).value); if (!w) return;
