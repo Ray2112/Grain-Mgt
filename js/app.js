@@ -1655,6 +1655,8 @@
       row('dt', [t('lv_2') + ' ≥', t('lv_4') + ' ≥']) +
       '<div class="grid2"><label>' + esc(t('stc_shifts')) + '<input name="st_shifts" value="' + esc(st.shifts.join(', ')) + '" disabled></label><label>' + esc(t('stc_weekly')) + '<input name="st_weeklyDays" inputmode="numeric" value="' + esc(st.weeklyDays) + '"></label></div>' +
       '<div class="grid2"><label>' + esc(t('stc_amber')) + '<input name="st_amberRounds" inputmode="numeric" value="' + esc(st.amberRounds) + '"></label><label>' + esc(t('stc_clear')) + '<input name="st_clearShifts" inputmode="numeric" value="' + esc(st.clearShifts) + '"></label></div></div>';
+    // Zhax 15-12-2026: gravar as alterações aos silos (conteúdo, capacidade) pede o PIN outra vez
+    h += '<label>' + esc(t('pin')) + ' *<input name="protpin" type="password" maxlength="4" autocomplete="off"></label>';
     h += '<div class="grid2"><button type="button" class="btn" data-action="lock">' + esc(t('lock')) + '</button><button class="btn primary" type="submit">' + esc(t('save_protected')) + '</button></div>';
     return h;
   }
@@ -1730,9 +1732,13 @@
     if (!S.unlocked) return;
     const r = readProt(form);
     if (r.errors.length) { toast(r.errors[0]); return; }
-    r.s.silos.forEach(function (x) { delete x._new; });
-    S.settings = r.s;
-    saveSettings().then(function () { S.unlocked = false; render(); toast(t('settings_saved')); });
+    const pin = form.querySelector('[name=protpin]');
+    gate('settings', pin ? pin.value : '').then(function (w) {
+      if (!w) return;
+      r.s.silos.forEach(function (x) { delete x._new; });
+      S.settings = r.s;
+      saveSettings().then(function () { S.unlocked = false; render(); toast(t('settings_saved')); });
+    });
   }
 
   // ---------------- eventos / events ----------------
