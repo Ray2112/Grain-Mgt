@@ -3,7 +3,7 @@
 // - Guarda só o que a pessoa escreveu (eventos input/change), nunca PIN (password) nem ficheiros.
 // - Repõe depois de cada desenho, só se o campo voltou vazio ou ao valor que tinha quando se começou a escrever
 //   (assim um campo que a app mudou de propósito, ex. o dia do turno, não é sobreposto).
-// - Uma escrita na base de dados até 20 s depois de carregar em Gravar apaga os rascunhos do cartão desse botão.
+// - Uma escrita na base de dados até 20 s depois de carregar em Gravar apaga os rascunhos desse separador.
 // - Junta «Cancelar» ao lado de cada botão de gravar que ainda não o tenha: apaga os rascunhos do cartão e redesenha.
 (function (root) {
   'use strict';
@@ -98,8 +98,8 @@
   // chamada pela base de dados depois de cada escrita
   function written() {
     if (!pending || Date.now() - pending.at > 20000) { pending = null; return; }
-    const b = store[pending.view];
-    if (b && pending.box) fields(pending.box).forEach(el => { const k = key(el); if (k) delete b[k]; });
+    // Zhax 15-12-2026: gravado com sucesso → o separador fica limpo para o registo seguinte (um formulário pode ocupar vários cartões)
+    delete store[pending.view];
     pending = null;
   }
   function init(c) {

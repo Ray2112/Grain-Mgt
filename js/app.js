@@ -1110,6 +1110,9 @@
         return '<button type="button" class="chip' + (on ? ' on' : '') + (blocked ? ' warnchip' : '') + '" data-action="out-add" data-silo="' + esc(x.s.id) + '"' + (blocked ? ' disabled' : '') + '>' + (on ? '✓ ' : (blocked ? '⛔ ' : '+ ')) + esc(x.s.id) + ' <span class="muted">' + esc(blocked ? t('silo_held_short') : gradeName(x.s.grade) + ' · ' + fmtKg(x.kg)) + '</span></button>';
       }).join('') + '</div>';
       else h += '<p class="small muted">' + esc(t('no_grain_silos')) + '</p>';
+      // Zhax 15-12-2026: diz que silos ficam de fora (sem grão registado neste telemóvel) e como os acertar
+      const off = S.settings.silos.filter(function (s) { return !st.some(function (x) { return x.s.id === s.id; }); }).map(function (s) { return s.id; });
+      if (off.length) h += '<p class="small muted">' + esc(t('silos_zero').replace('{s}', off.join(', '))) + '</p>';
       if (p.kg !== null && !isNaN(p.kg) && p.kg > 0) {
         h += '<p class="small">' + esc(t('kg_read_as')) + ' ' + fmtKg(p.kg) + '</p>';
         if (p.a.short > 0) h += '<p class="warn small">' + esc(t('short_stock')) + ' ' + fmtKg(p.a.short) + ' — ' + esc(sh.order.length < 2 ? t('short_need_queue') : t('short_last_silo').replace('{s}', sh.order[sh.order.length - 1])) + '</p>';
@@ -1652,6 +1655,8 @@
       row('dt', [t('lv_2') + ' ≥', t('lv_4') + ' ≥']) +
       '<div class="grid2"><label>' + esc(t('stc_shifts')) + '<input name="st_shifts" value="' + esc(st.shifts.join(', ')) + '" disabled></label><label>' + esc(t('stc_weekly')) + '<input name="st_weeklyDays" inputmode="numeric" value="' + esc(st.weeklyDays) + '"></label></div>' +
       '<div class="grid2"><label>' + esc(t('stc_amber')) + '<input name="st_amberRounds" inputmode="numeric" value="' + esc(st.amberRounds) + '"></label><label>' + esc(t('stc_clear')) + '<input name="st_clearShifts" inputmode="numeric" value="' + esc(st.clearShifts) + '"></label></div></div>';
+    // Zhax 15-12-2026: gravar as alterações aos silos (conteúdo, capacidade) pede o PIN outra vez
+    h += '<label>' + esc(t('pin')) + ' *<input name="protpin" type="password" maxlength="4" autocomplete="off"></label>';
     h += '<div class="grid2"><button type="button" class="btn" data-action="lock">' + esc(t('lock')) + '</button><button class="btn primary" type="submit">' + esc(t('save_protected')) + '</button></div>';
     return h;
   }
@@ -1727,9 +1732,13 @@
     if (!S.unlocked) return;
     const r = readProt(form);
     if (r.errors.length) { toast(r.errors[0]); return; }
-    r.s.silos.forEach(function (x) { delete x._new; });
-    S.settings = r.s;
-    saveSettings().then(function () { S.unlocked = false; render(); toast(t('settings_saved')); });
+    const pin = form.querySelector('[name=protpin]');
+    gate('settings', pin ? pin.value : '').then(function (w) {
+      if (!w) return;
+      r.s.silos.forEach(function (x) { delete x._new; });
+      S.settings = r.s;
+      saveSettings().then(function () { S.unlocked = false; render(); toast(t('settings_saved')); });
+    });
   }
 
   // ---------------- eventos / events ----------------
