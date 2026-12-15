@@ -1110,6 +1110,9 @@
         return '<button type="button" class="chip' + (on ? ' on' : '') + (blocked ? ' warnchip' : '') + '" data-action="out-add" data-silo="' + esc(x.s.id) + '"' + (blocked ? ' disabled' : '') + '>' + (on ? '✓ ' : (blocked ? '⛔ ' : '+ ')) + esc(x.s.id) + ' <span class="muted">' + esc(blocked ? t('silo_held_short') : gradeName(x.s.grade) + ' · ' + fmtKg(x.kg)) + '</span></button>';
       }).join('') + '</div>';
       else h += '<p class="small muted">' + esc(t('no_grain_silos')) + '</p>';
+      // Zhax 15-12-2026: diz que silos ficam de fora (sem grão registado neste telemóvel) e como os acertar
+      const off = S.settings.silos.filter(function (s) { return !st.some(function (x) { return x.s.id === s.id; }); }).map(function (s) { return s.id; });
+      if (off.length) h += '<p class="small muted">' + esc(t('silos_zero').replace('{s}', off.join(', '))) + '</p>';
       if (p.kg !== null && !isNaN(p.kg) && p.kg > 0) {
         h += '<p class="small">' + esc(t('kg_read_as')) + ' ' + fmtKg(p.kg) + '</p>';
         if (p.a.short > 0) h += '<p class="warn small">' + esc(t('short_stock')) + ' ' + fmtKg(p.a.short) + ' — ' + esc(sh.order.length < 2 ? t('short_need_queue') : t('short_last_silo').replace('{s}', sh.order[sh.order.length - 1])) + '</p>';

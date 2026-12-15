@@ -1,4 +1,9 @@
-# FMO - Silo Cereais (antes Grain-Mgt) · v0.24.1
+# FMO - Silo Cereais (antes Grain-Mgt) · v0.24.2
+
+> **v0.24.2 — Descarga para a linha: diz que silos não aparecem na lista (0 kg registados neste telemóvel) e como os acertar (quantidade inicial ou «Corrigir quantidade»).**
+>
+> *EN:* Discharge to line: says which silos are not in the list (0 kg on record on this phone) and how to fix them (opening quantity or "Correct quantity").
+>
 
 > **v0.24.1 — Logout: deixou de exigir o % de pelo menos um trabalho quando o login não tinha trabalhos (só o % dos trabalhos do login é obrigatório). O logout não pede leituras dos silos.**
 >
