@@ -133,7 +133,7 @@
   // ----- sessão (Início), wsl (Zhax, 08-12-2026), como na Moagem de Milho: login com função + PIN; com sessão os registos não pedem PIN
   // e gravam o título da função; as secções sem direito ficam só leitura. Termina ao fim de 30 min sem uso ou na mudança de turno.
   // Decisões dos quatro de cima ('top') e Definições pedem sempre o PIN escrito. Fica só neste telemóvel.
-  const SESSION_IDLE = 30 * 60000, SESSION_KEY = 'fmo.grain.session', FRESH_SCOPES = ['top', 'settings'];
+  const SESSION_IDLE = 5 * 60000, SESSION_KEY = 'fmo.grain.session', FRESH_SCOPES = ['top', 'settings'];
   const ROLE_GROUPS = { mgmt: ['pm', 'head', 'chief'], sup: ['sup'], leader: window.Roles.LEAD, maint: window.Roles.MLEAD, qc: window.Roles.QC, fssc: window.Roles.FSSC, admin: window.Roles.ADMIN };
   const TAB_SCOPE = { prod: 'prod', qc: 'qc', maint: 'maint', fssc: 'fssc' };
   const shiftKey = function () { const sh = L.shiftOf(L.today(), L.nowTime()); return sh.date + '/' + sh.window; };
@@ -147,6 +147,9 @@
     return !!S.session;
   }
   function touchSession() { if (S.session) { S.session.last = Date.now(); saveSession(); } }
+  // Zhax 16-12-2026: escrever também conta como uso; ao fim de 5 min sem uso o ecrã volta a pedir o login
+  document.addEventListener('input', function () { if (S.session && sessionOk()) touchSession(); });
+  setInterval(function () { if (S.session && !sessionOk()) render(); }, 20000);
   const sessTitle = function () { return window.Roles.title(S.session.role, I18n.lang); };
   // Zhax 14-12-2026: «Gravar» pede sempre o PIN, mesmo com sessão em Início (a sessão só decide que secções se alteram)
   const PIN_EVERY_SAVE = true;
@@ -1539,9 +1542,8 @@
       h += '<div class="card stack"><h2>' + esc(t('dx_feed_title')) + '</h2><p class="small muted">' + esc(window.FeedSync && window.FeedSync.configured() ? (window.FeedSync.signedIn() ? t('dx_feed_on') : t('dx_feed_off')) : t('dx_feed_nokey')) + '</p>' +
         (window.FeedSync && window.FeedSync.configured() ? '<div class="grid2"><button type="button" class="btn" data-action="feed-in">' + esc(t('dx_connect')) + '</button><button type="button" class="btn" data-action="feed-out">' + esc(t('dx_disconnect')) + '</button></div>' : '') + '</div>' +
         recSyncCard() +
-        '<form id="generalform" class="stack" novalidate><div class="card stack"><h2>' + esc(t('general')) + '</h2><label>' + esc(t('mill_name')) + '<input name="millName" value="' + esc(s.millName) + '"></label><label>' + esc(t('site')) + '<input name="site" value="' + esc(s.site) + '"></label>' +
-        '<label>' + esc(t('operator_id')) + '<input name="operatorId" value="' + esc(s.operatorId || '') + '"></label>' +
-        '<label class="row"><input type="checkbox" name="testMode"' + (s.testMode ? ' checked' : '') + '> ' + esc(t('test_mode')) + '</label></div>' +
+        // Zhax 16-12-2026: secção «Geral» retirada (nome da moagem, local e ID do operador ficam como estão); o modo de teste fica (decisão de 14-12-2026)
+        '<form id="generalform" class="stack" novalidate><div class="card stack"><label class="row"><input type="checkbox" name="testMode"' + (s.testMode ? ' checked' : '') + '> ' + esc(t('test_mode')) + '</label></div>' +
         '<div class="card stack"><h2>' + esc(t('suppliers_cfg')) + '</h2>' + s.suppliers.map(function (x, i) {
           return '<div class="grid2b"><input name="sup_' + i + '" value="' + esc(x) + '" aria-label="' + esc(t('supplier')) + '"><button type="button" class="btn small" data-action="rm-sup" data-i="' + i + '">' + esc(t('remove')) + '</button></div>';
         }).join('') + '<button type="button" class="btn small" data-action="add-sup">+ ' + esc(t('add_supplier')) + '</button><button class="btn primary" type="submit">' + esc(t('save')) + '</button></div></form>';
@@ -1720,8 +1722,8 @@
   function readGeneral(form) {
     const v = Object.fromEntries(new FormData(form).entries());
     const s = S.settings;
-    s.millName = v.millName || ''; s.site = v.site || '';
-    s.operatorId = (v.operatorId || '').trim() || null; s.testMode = v.testMode === 'on';
+    if ('millName' in v) s.millName = v.millName || ''; if ('site' in v) s.site = v.site || '';   // campos já não mostrados: os valores ficam
+    if ('operatorId' in v) s.operatorId = (v.operatorId || '').trim() || null; s.testMode = v.testMode === 'on';
     s.suppliers = s.suppliers.map(function (x, i) { return (v['sup_' + i] || '').trim(); }).filter(Boolean);
   }
   function unlockSubmit(form) {
@@ -1743,7 +1745,7 @@
 
   // ---------------- eventos / events ----------------
   document.addEventListener('click', function (e) {
-    if (sessionOk()) touchSession();   // 30 min sem uso → fim da sessão
+    if (sessionOk()) touchSession();   // 5 min sem uso → fim da sessão
     const b = e.target.closest('[data-action]'); if (!b || b.disabled) return;
     const a = b.dataset.action;
     if (a === 'hm-login') { sessionLogin(); return; }
@@ -2012,11 +2014,13 @@
 
   // ---------------- manutenção / maintenance (js/maint-ui.js, igual na Prodn-Mgt) ----------------
   // Mesma lista de códigos FMO que a Prodn-Mgt (js/maint-codes.js). Sem rolos (só na Prodn-Mgt).
-  const MAINT_LINES = [{ id: 'INTAKE', name: 'Recepção / Intake' }, { id: 'SILOS', name: 'Silos' }, { id: 'C', name: 'Linha C' }, { id: 'D', name: 'Linha D' }];
+  // Zhax 16-12-2026: área da avaria / paragem na secção de silos (antes Recepção, Silos, Linha C, Linha D; os registos antigos mostram o código)
+  const MAINT_AREAS = [['INTAKE', 'Recepção', 'Intake'], ['CLEANING', 'Limpeza', 'Cleaning'], ['STORAGE', 'Armazenagem', 'Storage'], ['TRANSFER', 'Transferência', 'Transfer']];
+  const maintLines = function () { return MAINT_AREAS.map(function (a) { return { id: a[0], name: I18n.lang === 'en' ? a[2] : a[1] }; }); };
   const MU = window.MaintUI({ lang: function () { return I18n.lang; }, esc: esc, toast: toast, render: render,
     load: function () { return DB.all('maint'); }, add: function (rec) { return DB.add('maint', rec); },
     pmTasks: function () { return (window.PmList && window.PmList.TASKS) || []; },   // lista de preventiva da secção de silos (Silos Section - Prevention.xlsx)
-    codes: function () { return window.MaintCodes.CODES; }, codesSource: function () { return window.MaintCodes.SOURCE; }, lines: function () { return MAINT_LINES; }, passages: function () { return []; }, rolls: false,
+    codes: function () { return window.MaintCodes.CODES; }, codesSource: function () { return window.MaintCodes.SOURCE; }, lines: maintLines, passages: function () { return []; }, rolls: false,
     shiftNow: function () { const sh = L.shiftOf(L.today(), L.nowTime()); return { day: sh.date, period: sh.window }; },
     crewOf: function (day, period) { return L.crewOf(day, period === 'N' ? '20:00' : '08:00'); },
     operator: function () { return (S.settings && S.settings.operator) || ''; },
@@ -2046,10 +2050,10 @@
     pmDue: function () { const w = MU.warnings().find(function (x) { return x.type === 'pm_tasks_overdue'; }); return w ? w.n : 0; } });
   window.__shiftUI = SU;
   // Produção → Paragens (v0.21.0): registadas pelo chefe de turno; mesmo registo 'stop' que a Manutenção mostra em Avarias
-  const PS = window.ProdStops({ lang: function () { return I18n.lang; }, esc: esc, toast: toast, render: render, DB: DB, L: L,
+  const PS = window.__prodStops = window.ProdStops({ lang: function () { return I18n.lang; }, esc: esc, toast: toast, render: render, DB: DB, L: L,
     who: function (pin) { return gate('prod', pin); }, codes: function () { return window.MaintCodes.CODES; }, codesSource: function () { return window.MaintCodes.SOURCE; },
     shiftNow: function () { const sh = L.shiftOf(L.today(), L.nowTime()); return { day: sh.date, period: sh.window }; },
-    crewOf: function (day, period) { return L.crewOf(day, period === 'N' ? '20:00' : '08:00'); }, lines: function () { return MAINT_LINES; } });
+    crewOf: function (day, period) { return L.crewOf(day, period === 'N' ? '20:00' : '08:00'); }, lines: maintLines });
   window.__tempTrend = window.TempTrend ? window.TempTrend({ esc: esc, lang: function () { return I18n.lang; }, render: render, temps: function () { return S.temps; } }) : null;
 
   // ---------------- arranque / start ----------------

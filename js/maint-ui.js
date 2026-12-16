@@ -48,7 +48,7 @@ window.MaintUI = function (C) {
       newStop: 'Nova paragem', category: 'Categoria', c_Process: 'Processo', c_Breakdown: 'Avaria', c_Other: 'Outra', code: 'Código de paragem',
       stopKind: 'Tipo de paragem', k_mechanical: 'Mecânica', k_electrical: 'Eléctrica', k_process: 'Processo', k_other: 'Outra', stopAction: 'Acção tomada',
       durCalc: 'Duração: {m} min', durHint: 'A duração é calculada da hora de início e de fim.',
-      line: 'Linha / área', equipment: 'Equipamento', startTime: 'Hora de início', durationMin: 'Duração (min)', description: 'Descrição da falha',
+      line: 'Área', equipment: 'Equipamento', startTime: 'Hora de início', durationMin: 'Duração (min)', description: 'Descrição da falha',
       newWork: 'Nova intervenção', stopLink: 'Paragem associada', noLink: '— nenhuma', workType: 'Tipo', w_corrective: 'Correctiva', w_preventive: 'Preventiva',
       w_inspection: 'Inspecção', w_other: 'Outra', workDesc: 'O que foi feito', parts: 'Material usado', item: 'Artigo', qty: 'Qtd.', unit: 'Unid.',
       addPart: '+ linha de material', doneBy: 'Executado por', endTime: 'Hora de fim', pmLink: 'Trabalho preventivo', endT: 'Hora de fim', time: 'Hora',
@@ -113,7 +113,7 @@ window.MaintUI = function (C) {
       newStop: 'New stoppage', category: 'Category', c_Process: 'Process', c_Breakdown: 'Breakdown', c_Other: 'Other', code: 'Downtime code',
       stopKind: 'Stoppage type', k_mechanical: 'Mechanical', k_electrical: 'Electrical', k_process: 'Process', k_other: 'Other', stopAction: 'Action taken',
       durCalc: 'Duration: {m} min', durHint: 'The duration is calculated from the start and end times.',
-      line: 'Line / area', equipment: 'Equipment', startTime: 'Start time', durationMin: 'Duration (min)', description: 'Fault description',
+      line: 'Area', equipment: 'Equipment', startTime: 'Start time', durationMin: 'Duration (min)', description: 'Fault description',
       newWork: 'New intervention', stopLink: 'Linked stoppage', noLink: '— none', workType: 'Type', w_corrective: 'Corrective', w_preventive: 'Preventive',
       w_inspection: 'Inspection', w_other: 'Other', workDesc: 'Work done', parts: 'Material used', item: 'Item', qty: 'Qty', unit: 'Unit',
       addPart: '+ material line', doneBy: 'Done by', endTime: 'End time', pmLink: 'Preventive job', endT: 'End time', time: 'Time',
@@ -158,6 +158,8 @@ window.MaintUI = function (C) {
   const ddmm = d => d ? d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4) : '';
   const hhmm = ms => { const d = new Date(ms); return pad(d.getHours()) + ':' + pad(d.getMinutes()); };
   const nf = v => { const n = M.num(v); return isNum(n) ? (C.lang() === 'pt' ? String(n).replace('.', ',') : String(n)) : '—'; };
+  const BD_KINDS = ['mechanical', 'electrical', 'process', 'other'];   // Zhax 16-12-2026: como na Moagem de Milho
+  const bdWhere = b => b.area ? lineName(b.area) + (b.kind ? ' · ' + t('k_' + b.kind) : '') : t('mill' + b.mill);   // registos antigos: Moagem C / D
   const lineName = id => { const l = C.lines().find(x => x.id === id); return l ? l.name : (id || ''); };
   const today = () => { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
   const opt = (v, cur, label) => `<option value="${esc(v)}" ${v === cur ? 'selected' : ''}>${esc(label)}</option>`;
@@ -285,7 +287,7 @@ window.MaintUI = function (C) {
     `<tr><td>${esc(x)}</td><td><input data-mpct="${i}" inputmode="decimal" placeholder="0–100" style="max-width:80px" value="${esc((st.form.pcts || [])[i] || '')}"></td></tr>`).join('')}</table>` : `<p class="mt-sub">${esc(t('noItems'))}</p>`;
   function secItems(sec, li) {
     if (!li) return [];
-    if (sec === 'shift') return (li.pm || []).map(x => x.label).concat((li.bds || []).map(b => t('mill' + b.mill) + ': ' + b.description));
+    if (sec === 'shift') return (li.pm || []).map(x => x.label).concat((li.bds || []).map(b => bdWhere(b) + ': ' + b.description));
     return (li.items || []).map(x => x.label);
   }
   function secBlock(sec, loginExtra, loginForm) {
@@ -307,9 +309,10 @@ window.MaintUI = function (C) {
     const f = st.form, s = sh(), now = Date.now(), K = { shift: 'mLogin', flute: 'rfLogin', change: 'rcLogin' }[f.sec];
     if (f.sec === 'shift') {
       const CAT = pmCat(), pm = f.pm.map(id => CAT.find(c => c.id === id)).filter(Boolean);
-      const bds = f.bds.filter(b => b.mill || String(b.description || '').trim());
-      if (bds.some(b => ['C', 'D'].indexOf(b.mill) < 0 || !String(b.description || '').trim())) return errs(['mill', 'breakdownDesc']);
-      if (bds.some(b => { const n = M.num(b.techs); return String(b.techs || '').trim() !== '' && (n === null || isNaN(n) || n < 0 || Math.round(n) !== n); })) return errs(['techs']);
+      // Zhax 16-12-2026: área (Recepção, Limpeza, Armazenagem, Transferência) e tipo (mecânica, eléctrica, processo, outra); sem n.º de técnicos
+      const bds = f.bds.filter(b => b.area || b.kind || String(b.description || '').trim());
+      const bad = []; if (bds.some(b => !C.lines().some(l => l.id === b.area))) bad.push('line'); if (bds.some(b => BD_KINDS.indexOf(b.kind) < 0)) bad.push('stopKind');
+      if (bds.some(b => !String(b.description || '').trim())) bad.push('breakdownDesc'); if (bad.length) return errs(bad);
       // cada preventiva escolhida fica planeada para esta semana (se ainda não tiver trabalho em aberto), como no registo anterior
       const w = week(), due = (M.weekRange(w) || [])[1] || today();
       try {
@@ -317,7 +320,7 @@ window.MaintUI = function (C) {
           week: w, dueDate: due, lineId: null, equipment: c.task.code + ' ' + c.task.asset, task: c.task.task + ' — ' + t('fq_' + c.task.freq), taskId: c.id, taskFreq: c.task.freq, responsible: f.by, by: f.by });
       } catch (e) { C.toast(t('saveFailed')); return; }
       return save({ kind: K, pm: pm.map(c => ({ taskId: c.id, label: c.task.code + ' · ' + pmName(c.task.asset) + ' — ' + pmName(c.task.task) })),
-        bds: bds.map(b => ({ mill: b.mill, description: String(b.description).trim(), consumables: String(b.consumables || '').trim(), techs: M.num(b.techs), eta: b.eta || '' })), notes: f.notes.trim(), by: f.by, byRole: f.byRole }, t('loginDone'));
+        bds: bds.map(b => ({ area: b.area, kind: b.kind, description: String(b.description).trim(), consumables: String(b.consumables || '').trim(), eta: b.eta || '' })), notes: f.notes.trim(), by: f.by, byRole: f.byRole }, t('loginDone'));
     }
     const items = f.sec === 'flute' ? M.rollFlow(st.entries).awaiting.filter(a => f.rolls.indexOf(a.uid) >= 0).map(a => ({ ref: a.uid, label: a.rollId }))
       : M.changeFlow(st.entries).planned.filter(p => f.plans.indexOf(p.uid) >= 0).map(p => ({ ref: p.uid, label: p.passage }));
@@ -347,8 +350,8 @@ window.MaintUI = function (C) {
     const loginForm = f => `<div class="mt-req">${esc(t('pmPlanned'))}</div>${CAT.filter(c => c.pickable || c.overdue).map(c =>
         `<label class="mt-chk"><input type="checkbox" data-mact="secpick" data-v="pm" data-uid="${esc(c.id)}" ${f.pm.indexOf(c.id) >= 0 ? 'checked' : ''}> ${esc(c.task.code + ' · ' + pmName(c.task.asset) + ' — ' + pmName(c.task.task))}${c.overdue ? ' ⏰' : ''}</label>`).join('') || `<p class="mt-sub">${esc(t('none'))}</p>`}
       <div class="mt-box" style="border:2px solid var(--rej,#b00020)"><h3 style="margin:0 0 6px">🔧 ${esc(t('bdTitle'))}</h3>${f.bds.map((b, i) => `<div class="mt-box"><div class="grid2">
-        ${fld(t('mill'), `<select data-mbd="${i}|mill"><option value="">—</option>${['C', 'D'].map(m => opt(m, b.mill, t('mill' + m))).join('')}</select>`, 1)}
-        ${fld(t('techs'), `<input data-mbd="${i}|techs" inputmode="numeric" value="${esc(b.techs || '')}">`)}
+        ${fld(t('line'), `<select data-mbd="${i}|area"><option value="">—</option>${C.lines().map(l => opt(l.id, b.area, l.name)).join('')}</select>`, 1)}
+        ${fld(t('stopKind'), `<select data-mbd="${i}|kind"><option value="">—</option>${BD_KINDS.map(k => opt(k, b.kind, t('k_' + k))).join('')}</select>`, 1)}
         ${fld(t('eta'), `<input data-mbd="${i}|eta" type="time" value="${esc(b.eta || '')}">`)}</div>
         ${fld(t('breakdownDesc'), `<textarea rows="2" data-mbd="${i}|description">${esc(b.description || '')}</textarea>`, 1)}
         ${fld(t('consUsed'), `<textarea rows="2" data-mbd="${i}|consumables">${esc(b.consumables || '')}</textarea>`)}
@@ -356,7 +359,7 @@ window.MaintUI = function (C) {
       <button type="button" class="btn primary small" data-mact="bdadd">＋ ${esc(t('bdAdd'))}</button></div>`;
     const extra = li => `${(li.pm || []).length ? `<div><b>${esc(t('pmPlanned'))}:</b> ${esc(li.pm.map(x => x.label).join(' | '))}</div>` : ''}
       <div class="mt-box" style="border:2px solid var(--rej,#b00020)"><h3 style="margin:0 0 6px">🔧 ${esc(t('bdTitle'))} (${(li.bds || []).length})</h3>${(li.bds || []).length ? '' : `<p class="mt-sub">${esc(t('bdNone'))}</p>`}
-      ${(li.bds || []).map(b => `<div><b>${esc(t('mill' + b.mill))}</b>: ${esc(b.description)}${b.consumables ? ' · ' + esc(t('consUsed')) + ': ' + esc(b.consumables) : ''}${isNum(b.techs) ? ' · ' + esc(t('techs')) + ' ' + b.techs : ''}${b.eta ? ' · ' + esc(t('eta')) + ' ' + esc(b.eta) : ''}</div>`).join('')}</div>`;
+      ${(li.bds || []).map(b => `<div><b>${esc(bdWhere(b))}</b>: ${esc(b.description)}${b.consumables ? ' · ' + esc(t('consUsed')) + ': ' + esc(b.consumables) : ''}${b.eta ? ' · ' + esc(t('eta')) + ' ' + esc(b.eta) : ''}</div>`).join('')}</div>`;
     if (!st.pmFilter) st.pmFilter = 'late';
     const P2 = M.pmToDate(st.entries, today()), pc = v => v === null ? '—' : nf(v) + ' %';
     return secBlock('shift', extra, loginForm) + `<section class="card"><h3>${esc(t('pmToDateTitle'))} (${P2.planned})</h3>
