@@ -130,6 +130,9 @@
       let h = (op ? '<div class="banner b-warn" role="status">⚠ ' + esc(outMsg(op)) + (op.shift === sid(s) ? '' : ' <button type="button" class="btn small" data-sact="goopen">' + esc(t('outGo')) + '</button>') + '</div>' : '') +
         '<div class="card stack"><h2>' + esc(t('title')) + '</h2><div class="grid2"><label>' + esc(t('day')) + '<input type="date" id="sh_day" value="' + esc(s.day) + '"></label>' +
         '<label>' + esc(t('shift')) + '<select id="sh_win"><option value="D"' + (s.win === 'D' ? ' selected' : '') + '>' + esc(t('sD')) + '</option><option value="N"' + (s.win === 'N' ? ' selected' : '') + '>' + esc(t('sN')) + '</option></select></label></div></div>';
+      // Zhax 16-12-2026: paragens em curso deste turno (incluindo as que vieram pendentes do turno anterior)
+      const runs = root.__prodStops ? root.__prodStops.runningOf(s.day, s.win) : [];
+      if (runs.length && !lo) h += '<div class="banner b-warn" role="status">⚠ ' + esc(root.__prodStops.t('runTitle')) + ': ' + runs.map(r => esc((r.code || '') + ' ' + (r.description || ''))).join(' · ') + '</div>';
       if (!li) {
         const auto = autoJobs(s.day);
         st.offer = auto.concat(jobsList());
@@ -162,6 +165,7 @@
           ((li.jobs || []).length ? '<table class="tbl">' + li.jobs.map((j, i) => '<tr><td>' + esc(jt(j)) + '</td><td class="n"><input class="sh_pct" data-i="' + i + '" inputmode="numeric" maxlength="3" style="width:4.5em;display:inline-block"> %</td></tr>').join('') + '</table>' : '<p class="small muted">' + esc(t('pctNoLogin')) + '</p>') +
           // Zhax 14-12-2026: os outros trabalhos da lista também aparecem no logout, com o % feito (em branco = não feito)
           (extraJobs(li).length ? '<div class="lbl strong">' + esc(t('pctOther')) + '</div><table class="tbl">' + extraJobs(li).map((j, i) => '<tr><td>' + esc(jt(j)) + '</td><td class="n"><input class="sh_pctx" data-i="' + i + '" inputmode="numeric" maxlength="3" style="width:4.5em;display:inline-block"> %</td></tr>').join('') + '</table>' : '') +
+          (root.__prodStops ? root.__prodStops.logoutHtml(s.day, s.win) : '') +   // Zhax 16-12-2026: paragens em curso — terminada ou pendente
           '<label>' + esc(t('acts')) + '<textarea id="sh_acts" rows="3">' + esc(pre.join('\n')) + '</textarea></label>' +
           '<label>' + esc(t('handover')) + '<textarea id="sh_handover" rows="2"></textarea></label>' +
           '<label>' + esc(t('comments')) + '<textarea id="sh_comments" rows="2"></textarea></label>' + pinField('sh_pin') +
@@ -235,8 +239,11 @@
       // Zhax 15-12-2026: nada além do % dos trabalhos do login segura o logout
       jobPct.push(...more);
       const pctDone = jobPct.length ? Math.round(jobPct.reduce((a, x) => a + x.pct, 0) / jobPct.length * 10) / 10 : null;
+      const PSx = root.__prodStops, ro = PSx ? PSx.logoutOps(s.day, s.win) : { ops: [] };
+      if (ro.err) { C.toast(ro.err); return; }
       const w = await C.who(($('#sh_pin') || {}).value); if (!w) return;
       const by = w.title;
+      try { if (PSx) await PSx.applyOps(ro.ops); } catch (e) { C.toast(C.t('save_failed') || 'Erro'); return; }
       const actsTxt = jobPct.map(x => jt(x.job) + ': ' + x.pct + ' %').concat(acts ? [acts] : []).join('\n');
       const r = R().shiftRecords(sid(s), C.S, C.L.shiftOf);
       // enviado no dia de produção até agora: turno de dia + (no turno da noite) este turno, pelos registos de descarga
@@ -290,9 +297,10 @@
       else if (a === 'goopen') { const o = openShift(); if (o) { st.sel = { day: o.prodDay, win: o.period }; C.render(); } }
       else if (a === 'unpick') { (st.picked || []).splice(Number(el.dataset.i), 1); const c = $('#sh_jobs'); if (c) c.innerHTML = chips(); }
       else if (a === 'jobadd' && C.unlocked()) {
-        const pt = (($('#sj_pt') || {}).value || '').trim(), en = (($('#sj_en') || {}).value || '').trim();
-        if (!pt || !en) { C.toast(C.t('sj_need')); return; }
-        jobsList().push({ pt, en }); C.saveSettings(); C.render();
+        // Zhax 16-12-2026: a lista mostra-se só na língua escolhida; o trabalho novo fica com o mesmo texto nas duas línguas
+        const txt = (($('#sj_txt') || {}).value || '').trim();
+        if (!txt) { C.toast(C.t('sj_need')); return; }
+        jobsList().push({ pt: txt, en: txt }); C.saveSettings(); C.render();
       } else if (a === 'jobrm' && C.unlocked()) { jobsList().splice(Number(el.dataset.i), 1); C.saveSettings(); C.render(); }
     });
     document.addEventListener('change', e => {
@@ -303,9 +311,9 @@
     // Definições (só desbloqueado com o PIN de supervisor): lista dos trabalhos do turno, em português e em inglês
     function jobsEditor() {
       return '<div class="card stack"><h2>' + esc(C.t('sj_title')) + '</h2><p class="small muted">' + esc(C.t('sj_note')) + '</p>' +
-        jobsList().map((j, i) => '<div class="row"><span class="grow small">' + esc(j.pt) + '<br><span class="muted">' + esc(j.en) + '</span></span>' +
+        jobsList().map((j, i) => '<div class="row"><span class="grow small">' + esc(jt(j)) + '</span>' +
           '<button type="button" class="btn small" data-sact="jobrm" data-i="' + i + '">' + esc(C.t('sj_rm')) + '</button></div>').join('') +
-        '<div class="grid2"><label>' + esc(C.t('sj_pt')) + '<input id="sj_pt"></label><label>' + esc(C.t('sj_en')) + '<input id="sj_en"></label></div>' +
+        '<label>' + esc(C.t('sj_new')) + '<input id="sj_txt"></label>' +
         '<button type="button" class="btn small" data-sact="jobadd">' + esc(C.t('sj_add')) + '</button></div>';
     }
     return { view, issue, issueOut, reload, refreshPlan, jobsEditor, recs: () => st.recs };

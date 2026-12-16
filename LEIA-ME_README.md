@@ -1,4 +1,8 @@
-# FMO - Silo Cereais (antes Grain-Mgt) · v0.24.2
+# FMO - Silo Cereais (antes Grain-Mgt) · v0.25.0
+
+> **v0.25.0 — Sessão termina após 5 min sem uso (antes 30). Paragens: hora de início e estado «Em curso» ou «Terminada»; uma paragem em curso tem botão «Terminar» e, no logout, escolhe-se «Terminada» (com hora de fim) ou «Pendente», que passa ao turno seguinte como paragem em curso. Manutenção → Avarias: área Recepção / Limpeza / Armazenagem / Transferência (em vez de Moagem), tipo Mecânica / Eléctrica / Processo / Outra, sem «Número de técnicos». Definições: secção «Geral» retirada (fica só o modo de teste); lista de trabalhos do turno numa só língua.**
+>
+> *EN:* Session ends after 5 min idle (was 30). Stoppages: start time and status "In progress" or "Done"; a stoppage in progress has a "Finish" button and at logout it is either "Done" (with finish time) or "Pending", which moves to the next shift as a stoppage in progress. Maintenance → Breakdowns: area Intake / Cleaning / Storage / Transfer (instead of Mill), kind Mechanical / Electrical / Process / Other, no "Number of technicians". Settings: "General" section removed (only test mode stays); shift jobs list in one language.
 
 > **v0.24.2 — Descarga para a linha: diz que silos não aparecem na lista (0 kg registados neste telemóvel) e como os acertar (quantidade inicial ou «Corrigir quantidade»). Definições dos silos (conteúdo, capacidade): gravar pede o PIN outra vez. Depois de gravar com sucesso, o separador fica limpo para o registo seguinte.**
 >
