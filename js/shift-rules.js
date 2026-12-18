@@ -49,8 +49,10 @@
   // Soma de um grupo de balanças; null se faltar alguma
   const groupKg = (kg, group) => group.every(k => isNum(kg[k])) ? r3(group.reduce((s, k) => s + kg[k], 0)) : null;
   // Registos do turno (id 'AAAA-MM-DD/D|N'): recepções (lotes), descargas para a linha, transferências, esvaziamentos
+  // Zhax 18-12-2026: o turno gravado no registo (login → logout) manda; sem turno gravado, pela data e hora
+  const shOf = (x, shiftOf) => x && typeof x.shift === 'string' && /^\d{4}-\d{2}-\d{2}\/[DN]$/.test(x.shift) ? { id: x.shift, date: x.shift.slice(0, 10), window: x.shift.slice(11) } : (x && x.date ? shiftOf(x.date, x.time) : { id: null, date: null, window: null });
   function shiftRecords(id, d, shiftOf) {
-    const inShift = x => x && x.date && shiftOf(x.date, x.time).id === id;
+    const inShift = x => !!x && !!x.date && shOf(x, shiftOf).id === id;
     const real = x => x && !x.test;
     const lots = (d.lots || []).filter(l => real(l) && inShift(l) && !l.cancelled);
     const ev = (d.events || []).filter(e => real(e) && inShift(e));
@@ -68,7 +70,7 @@
   // esperado = início + entradas + transf. recebidas − saídas − transf. enviadas + correcções − abatidos (silo marcado vazio)
   // diferença = fim − esperado (0 quando todos os registos caem dentro do turno)
   function siloMovement(id, d, shiftOf, start, end, silos) {
-    const inShift = x => x && x.date && shiftOf(x.date, x.time).id === id;
+    const inShift = x => !!x && !!x.date && shOf(x, shiftOf).id === id;
     const ev = (d.events || []).filter(e => e && !e.test && inShift(e));
     const ids = (silos || []).map(s => s.id);
     Object.keys(start || {}).concat(Object.keys(end || {})).forEach(k => { if (ids.indexOf(k) < 0) ids.push(k); });

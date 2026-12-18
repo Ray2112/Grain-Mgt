@@ -103,11 +103,14 @@
       return (items.length ? DB.addMany(items) : Promise.resolve()).then(saveSettings).then(function () { return load(); });
     });
   }
+  // Zhax 18-12-2026: turno aberto neste telemóvel (login sem logout); sem ele, o turno pela hora
+  function sessionS() { try { return SU && SU.sessionShift ? SU.sessionShift() : null; } catch (e) { return null; } }   // SU ainda não criado → sem turno aberto
+  function shiftNowS() { const ss = sessionS(); if (ss) return { day: ss.day, period: ss.period }; const sh = L.shiftOf(L.today(), L.nowTime()); return { day: sh.date, period: sh.window }; }
   function saveSettings() { syncCtx(); return DB.setSetting('main', S.settings); }   // o contexto (operador, turma, teste) acompanha sempre as Definições
   // Contexto dos registos novos (dispositivo, ID do operador, modo de teste, inícios de turno)
   function syncCtx() {
     DB.setContext({ deviceId: S.settings.deviceId, operatorId: S.settings.operatorId || null, test: !!S.settings.testMode,
-      starts: (S.settings.st && S.settings.st.shifts) || null });
+      starts: (S.settings.st && S.settings.st.shifts) || null, session: sessionS });
   }
   function toast(msg) {
     const el = $('#toast'); el.textContent = msg; el.classList.add('show');
@@ -771,13 +774,14 @@
 
   // Zhax 14-12-2026: registo das correcções de quantidade (quando, quem, silo, antes → depois, justificação)
   function corrLog() {
-    const adj = L.sortEvents(S.events.filter(function (e) { return e.type === 'ADJUST'; })).reverse();
+    const adj = L.sortEvents(S.events.filter(function (e) { return e.type === 'ADJUST' || e.type === 'RECLASS'; })).reverse();
     let h = '<details class="card"><summary><b>' + esc(t('corr_log')) + '</b> (' + adj.length + ')</summary><p class="small muted">' + esc(t('corr_note')) + '</p>';
     if (!adj.length) return h + '<p class="muted small">' + esc(t('corr_log_none')) + '</p></details>';
     h += '<div class="tablewrap"><table class="tbl small"><tr><th>' + esc(t('date')) + '</th><th>' + esc(t('silo')) + '</th><th>' + esc(t('corr_before')) + '</th><th>' + esc(t('corr_after')) + '</th><th>' + esc(t('corr_reason')) + '</th><th>' + esc(t('corr_by')) + '</th></tr>' +
       adj.slice(0, 100).map(function (e) {
-        const from = L.num(e.from), to = L.num(e.to);
-        return '<tr><td>' + esc(e.date) + ' ' + esc(e.time) + '</td><td class="mono">' + esc(e.silo) + '</td><td>' + (from === null || isNaN(from) ? '—' : fmtKg(from)) + '</td><td>' + (to === null || isNaN(to) ? '—' : fmtKg(to)) +
+        const dz = function (d) { return d && typeof d === 'object' ? siloDesig(d) : null; };
+        const from = dz(e.from) || (function (v) { return v === null || isNaN(v) ? '—' : fmtKg(v); })(L.num(e.from)), to = dz(e.to) || (function (v) { return v === null || isNaN(v) ? '—' : fmtKg(v); })(L.num(e.to));
+        return '<tr><td>' + esc(e.date) + ' ' + esc(e.time) + '</td><td class="mono">' + esc(e.silo) + '</td><td>' + (e.type === 'RECLASS' ? esc(from) : from) + '</td><td>' + (e.type === 'RECLASS' ? esc(to) : to) +
           '</td><td>' + esc(e.reason || e.notes || '') + '</td><td>' + esc(e.operator || '') + '</td></tr>';
       }).join('') + '</table></div>';
     return h + '</details>';
@@ -837,8 +841,11 @@
   function shiftLabel(sh) { return sh.date + ' · ' + t('shift') + ' ' + sh.start + '–' + sh.end; }
   function inspView() {
     if (!S.settings.silos.length) return '<p class="warn">' + esc(t('no_silos')) + '</p>';
-    const all = S.settings.silos.map(function (s) { return { s: s, ss: siloSt(s) }; });
-    let h = window.__tempTrend ? window.__tempTrend.card(S.temps) : '';   // 0.13.0: tendência do mês (silo-temps.json do pipeline)
+    // Zhax 18-12-2026: só os silos com milho (os vazios não são analisados)
+    const every = S.settings.silos.map(function (s) { return { s: s, ss: siloSt(s) }; });
+    const all = every.filter(function (x) { return withMaize(x.s, x.ss); }), skipped = every.filter(function (x) { return !withMaize(x.s, x.ss); }).map(function (x) { return x.s.id; });
+    let h = window.__tempTrend ? window.__tempTrend.card(S.temps) : '';
+    h += '<p class="small muted">' + esc(t('mon_only_maize', { n: all.length })) + (skipped.length ? ' ' + esc(t('mon_skipped', { s: skipped.join(', ') })) : '') + '</p>';   // 0.13.0: tendência do mês (silo-temps.json do pipeline)
     all.forEach(function (x) {
       const s = x.s, ss = x.ss;
       const openEv = S.sev.find(function (e) { return e.silo === s.id && e.status === 'OPEN'; });
@@ -868,12 +875,46 @@
     h += rev.length ? '<div class="card"><table class="lim"><thead><tr><th>' + esc(t('silo')) + '</th><th>' + esc(t('status')) + '</th><th>' + esc(t('age')) + '</th><th>kg</th></tr></thead><tbody>' +
       rev.map(function (x) { return '<tr><td><b>' + esc(x.s.id) + '</b><div class="small muted">' + esc(siloDesig(x.s)) + '</div></td><td>' + lvChip(x.ss) + '</td><td>' + (x.ss.ageDays !== null ? x.ss.ageDays + ' ' + esc(t('days')) : '<span class="flag">' + esc(t('unknown')) + '</span>') + '</td><td>' + fmtKg(x.ss.kg) + '</td></tr>'; }).join('') + '</tbody></table></div>' : '<p class="muted">' + esc(t('no_stock')) + '</p>';
     // Eventos fechados recentes e histórico
-    const hist = S.mon.slice().sort(function (a, b) { return L.recStamp(b) < L.recStamp(a) ? -1 : 1; }).slice(0, 40);
-    h += '<h2>' + esc(t('mon_history')) + '</h2>';
-    h += hist.length ? hist.map(monRow).join('') : '<p class="muted">' + esc(t('no_insp')) + '</p>';
+    const ids = all.map(function (x) { return x.s.id; });
+    const hist = S.mon.filter(function (r) { return ids.indexOf(r.silo) >= 0; }).sort(function (a, b) { return L.recStamp(b) < L.recStamp(a) ? -1 : 1; }).slice(0, 40);
+    h += '<h2>' + esc(t('mon_history')) + '</h2>' + monCharts(all);
+    h += hist.length ? '<details class="card"><summary><b>' + esc(t('mon_list')) + '</b> (' + hist.length + ')</summary>' + hist.map(monRow).join('') + '</details>' : '<p class="muted">' + esc(t('no_insp')) + '</p>';
     const closed = S.sev.filter(function (e) { return e.status === 'CLOSED'; }).slice(-10).reverse();
     if (closed.length) h += '<h2>' + esc(t('events_closed')) + '</h2>' + closed.map(function (e) { return '<div class="card small"><b>' + esc(e.silo) + '</b> · ' + esc(e.date) + ' → ' + esc(lt(e.closedAt).slice(0, 10)) + ' · ' + esc(t('lv_' + e.level)) + '<div>' + esc(t('cause')) + ': ' + esc(e.cause) + ' — ' + esc(e.closedBy) + '</div></div>'; }).join('');
     return h;
+  }
+  // Zhax 18-12-2026: silo com milho = cereal Milho e quantidade > 0 no registo deste telemóvel
+  function withMaize(s, ss) { return s && s.cereal === 'Milho' && ss && ss.kg > 0; }
+  // Zhax 18-12-2026: histórico em gráfico — por silo com milho, temperatura máxima (voltas e semanal) dos últimos 30 dias,
+  // ponto na cor do nível; humidade semanal por baixo. Só o que foi registado (sem pontos inventados).
+  function monCharts(all) {
+    const since = L.addDays(L.today(), -30), W = 320, H = 110, pl = 30, pr = 8, pt = 8, pb = 20;
+    const cards = all.map(function (x) {
+      const rs = S.mon.filter(function (r) { return r.silo === x.s.id && r.date >= since && (r.kind === 'ROUND' || r.kind === 'WEEKLY'); }).sort(function (a, b) { return L.recStamp(a) < L.recStamp(b) ? -1 : 1; });
+      const pts = rs.map(function (r) {
+        const e = L.roundEval(r, r.kind === 'ROUND' ? prevRoundOf(r) : prevWeeklyOf(r), S.settings.st);
+        return { r: r, t: new Date(r.date + 'T' + (r.time || '12:00')).getTime(), v: e.maxT, lv: e.level };
+      }).filter(function (p) { return p.v !== null && isFinite(p.t); });
+      const wk = rs.filter(function (r) { return r.kind === 'WEEKLY' && L.num(r.moist) !== null && !isNaN(L.num(r.moist)); });
+      let svg = '<p class="small muted">' + esc(t('mon_no_temp')) + '</p>';
+      if (pts.length) {
+        const t0 = new Date(since + 'T00:00').getTime(), t1 = Date.now(), vs = pts.map(function (p) { return p.v; });
+        const lo = Math.floor(Math.min.apply(null, vs) / 5) * 5, hi = Math.max(lo + 10, Math.ceil(Math.max.apply(null, vs) / 5) * 5);
+        const X = function (tm) { return pl + (W - pl - pr) * Math.max(0, Math.min(1, (tm - t0) / Math.max(1, t1 - t0))); }, Y = function (v) { return pt + (H - pt - pb) * (1 - (v - lo) / (hi - lo)); };
+        const COL = ['#1F6B3A', '#4F8A3C', '#C98A00', '#D2621B', '#A3261C', '#5E0B0B'];
+        let g = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" role="img" aria-label="' + esc(x.s.id + ' ' + t('mon_tmax')) + '">';
+        [lo, (lo + hi) / 2, hi].forEach(function (v) { g += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + Y(v) + '" y2="' + Y(v) + '" stroke="#ddd"/><text x="' + (pl - 4) + '" y="' + (Y(v) + 4) + '" font-size="10" text-anchor="end" fill="#666">' + fmtNum(v, 0) + '</text>'; });
+        [0, 10, 20, 30].forEach(function (d) { const tm = t0 + d * 86400000; g += '<text x="' + X(tm) + '" y="' + (H - 5) + '" font-size="10" text-anchor="middle" fill="#666">' + esc(L.addDays(since, d).slice(8, 10) + '/' + L.addDays(since, d).slice(5, 7)) + '</text>'; });
+        g += '<polyline fill="none" stroke="#555" stroke-width="1.5" points="' + pts.map(function (p) { return X(p.t).toFixed(1) + ',' + Y(p.v).toFixed(1); }).join(' ') + '"/>';
+        g += pts.map(function (p) { return '<circle cx="' + X(p.t).toFixed(1) + '" cy="' + Y(p.v).toFixed(1) + '" r="3.5" fill="' + (COL[p.lv] || COL[0]) + '"><title>' + esc(p.r.date + ' ' + (p.r.time || '') + ' · ' + fmt1(p.v) + ' °C · ' + t('lv_' + p.lv)) + '</title></circle>'; }).join('');
+        svg = g + '</svg>';
+      }
+      const last = pts[pts.length - 1];
+      return '<div class="card stack"><div class="row"><div class="grow"><b>' + esc(x.s.id) + '</b> ' + lvChip(x.ss) + '<div class="small muted">' + esc(siloDesig(x.s)) + ' · ' + fmtKg(x.ss.kg) + '</div></div>' +
+        (last ? '<div class="small">' + esc(t('mon_tmax')) + ': <b>' + fmt1(last.v) + ' °C</b><div class="muted">' + esc(last.r.date.split('-').reverse().join('/')) + '</div></div>' : '') + '</div>' + svg +
+        (wk.length ? '<div class="small">' + esc(t('moisture')) + ': ' + wk.slice(-4).map(function (r) { return esc(r.date.slice(8, 10) + '/' + r.date.slice(5, 7)) + ' <b>' + fmtNum(L.num(r.moist)) + ' %</b>'; }).join(' · ') + '</div>' : '') + '</div>';
+    });
+    return '<p class="small muted">' + esc(t('mon_chart_note')) + '</p>' + (cards.length ? cards.join('') : '<p class="muted">' + esc(t('mon_none_maize')) + '</p>');
   }
   function prevRoundOf(r) {
     let prev = null;
@@ -1018,8 +1059,13 @@
         sInput('basis', t('disp_basis') + ' *');
     }
     if (sh.kind === 'adjust') {
-      const book = L.siloContents(sh.silo, S.events).kg;
-      h += '<p class="small">' + esc(t('corr_book')) + ': <b>' + fmtKg(book) + '</b></p>' + sInput('kg', t('corr_new_kg') + ' *', DEC) + sInput('reason', t('corr_reason') + ' *');
+      // Zhax 18-12-2026: corrigir o conteúdo (cereal, cor, grau) e/ou a quantidade sem marcar vazio
+      const book = L.siloContents(sh.silo, S.events).kg, sx = siloById(sh.silo) || {};
+      const csel = function (name, opts, cur) { const v = sv(name, cur || ''); return '<select name="' + name + '"><option value="">—</option>' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (v === o[0] ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select>'; };
+      h += '<p class="small">' + esc(t('corr_now')) + ': <b>' + esc(siloDesig(sx)) + '</b> · <b>' + fmtKg(book) + '</b></p><p class="small muted">' + esc(t('corr_cnote')) + '</p>' +
+        '<div class="grid3"><label>' + esc(t('cereal')) + csel('cer', CEREALS.map(function (c) { return [c, cerName(c)]; }), sx.cereal) + '</label><label>' + esc(t('colour')) + csel('col', COLOURS.map(function (c) { return [c, c]; }), sx.colour) +
+        '</label><label>' + esc(t('grade')) + csel('grade', SILO_GRADES.map(function (g) { return [g, gradeName(g)]; }), sx.grade) + '</label></div>' +
+        sInput('kg', t('corr_new_kg'), DEC) + sInput('reason', t('corr_reason') + ' *');
     }
     if (sh.kind === 'override') {
       h += '<label>' + esc(t('corr_status')) + ' *<select name="status"><option value="">—</option><option value="HELD"' + (sv('status') === 'HELD' ? ' selected' : '') + '>' + esc(t('corr_hold')) + '</option><option value="CLEAR"' + (sv('status') === 'CLEAR' ? ' selected' : '') + '>' + esc(t('corr_clear')) + '</option></select></label>' +
@@ -1237,11 +1283,21 @@
       return;
     }
     if (sh.kind === 'adjust') {
-      const nv = L.num(sv('kg'), 'kg'), reason = sv('reason').trim(), book = L.siloContents(sh.silo, S.events).kg;
-      if (nv === null || isNaN(nv) || nv < 0) { toast(t('need_kg')); return; }
+      const kgTxt = sv('kg').trim(), nv = kgTxt === '' ? null : L.num(kgTxt, 'kg'), reason = sv('reason').trim(), book = L.siloContents(sh.silo, S.events).kg;
+      const sx = siloById(sh.silo) || {}, from = { cereal: sx.cereal || '', colour: sx.colour || '', grade: sx.grade || '' };
+      const to = { cereal: sv('cer', from.cereal), colour: sv('col', from.colour), grade: sv('grade', from.grade) };
+      if (to.cereal !== 'Milho') to.colour = '';
+      const reclass = to.cereal !== from.cereal || to.colour !== from.colour || to.grade !== from.grade;
+      if (kgTxt !== '' && (nv === null || isNaN(nv) || nv < 0)) { toast(t('need_kg')); return; }
+      if (reclass && (!to.cereal || !to.grade || (to.cereal === 'Milho' && !to.colour))) { toast(t('corr_need_desig')); return; }
+      const kgChange = nv !== null && nv !== book;
+      if (!kgChange && !reclass) { toast(t('corr_no_change')); return; }
       if (!reason) { toast(t('need_reason')); return; }
-      if (nv === book) { toast(t('corr_no_change')); return; }
-      finishSheet(DB.add('events', Object.assign({}, base, { type: 'ADJUST', kg: Math.round((nv - book) * 1000) / 1000, from: book, to: nv, reason: reason, notes: reason, role: w.role })), who);
+      const items = [];
+      if (reclass) items.push({ store: 'events', obj: Object.assign({}, base, { type: 'RECLASS', kg: null, from: from, to: to, bookKg: book, reason: reason, notes: reason, role: w.role }) });
+      if (kgChange) items.push({ store: 'events', obj: Object.assign({}, base, { type: 'ADJUST', kg: Math.round((nv - book) * 1000) / 1000, from: book, to: nv, reason: reason, notes: reason, role: w.role }) });
+      if (reclass) { sx.cereal = to.cereal; sx.colour = to.colour; sx.grade = to.grade; }   // a designação do silo muda já (gravada com as Definições)
+      finishSheet(DB.addMany(items), who);
       return;
     }
     if (sh.kind === 'override') {
@@ -1311,7 +1367,8 @@
   }
   const kpiBox = function (v, l) { return '<div class="kpi"><div class="big2">' + v + '</div><div class="small muted">' + esc(l) + '</div></div>'; };
   const pct1 = function (v) { return typeof v === 'number' && isFinite(v) ? String(Math.round(v * 10) / 10).replace('.', ',') + ' %' : '—'; };
-  const inWin = function (r, day, win) { const sh = L.shiftOf(r.date, r.time); return sh.date === day && (!win || sh.window === win); };
+  // Zhax 18-12-2026: o turno gravado no registo manda; sem ele, pela data e hora
+  const inWin = function (r, day, win) { const sh = /^\d{4}-\d{2}-\d{2}\/[DN]$/.test(r.shift || '') ? { date: r.shift.slice(0, 10), window: r.shift.slice(11) } : L.shiftOf(r.date, r.time); return sh.date === day && (!win || sh.window === win); };
   function qcDay(day, win) {
     const lots = S.lots.filter(function (l) { return !l.cancelled && l.date && inWin(l, day, win); });
     const mon = S.mon.filter(function (r) { return r.date && inWin(r, day, win); });
@@ -2021,7 +2078,7 @@
     load: function () { return DB.all('maint'); }, add: function (rec) { return DB.add('maint', rec); },
     pmTasks: function () { return (window.PmList && window.PmList.TASKS) || []; },   // lista de preventiva da secção de silos (Silos Section - Prevention.xlsx)
     codes: function () { return window.MaintCodes.CODES; }, codesSource: function () { return window.MaintCodes.SOURCE; }, lines: maintLines, passages: function () { return []; }, rolls: false,
-    shiftNow: function () { const sh = L.shiftOf(L.today(), L.nowTime()); return { day: sh.date, period: sh.window }; },
+    shiftNow: shiftNowS,   // Zhax 18-12-2026: turno aberto (login sem logout) manda
     crewOf: function (day, period) { return L.crewOf(day, period === 'N' ? '20:00' : '08:00'); },
     operator: function () { return (S.settings && S.settings.operator) || ''; },
     setOperator: function (n) { if (S.settings && S.settings.operator !== n) { S.settings.operator = n; saveSettings(); } },
@@ -2052,7 +2109,7 @@
   // Produção → Paragens (v0.21.0): registadas pelo chefe de turno; mesmo registo 'stop' que a Manutenção mostra em Avarias
   const PS = window.__prodStops = window.ProdStops({ lang: function () { return I18n.lang; }, esc: esc, toast: toast, render: render, DB: DB, L: L,
     who: function (pin) { return gate('prod', pin); }, codes: function () { return window.MaintCodes.CODES; }, codesSource: function () { return window.MaintCodes.SOURCE; },
-    shiftNow: function () { const sh = L.shiftOf(L.today(), L.nowTime()); return { day: sh.date, period: sh.window }; },
+    shiftNow: shiftNowS,   // Zhax 18-12-2026: turno aberto (login sem logout) manda
     crewOf: function (day, period) { return L.crewOf(day, period === 'N' ? '20:00' : '08:00'); }, lines: maintLines });
   window.__tempTrend = window.TempTrend ? window.TempTrend({ esc: esc, lang: function () { return I18n.lang; }, render: render, temps: function () { return S.temps; } }) : null;
 

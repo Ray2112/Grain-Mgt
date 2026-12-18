@@ -1,4 +1,8 @@
-# FMO - Silo Cereais (antes Grain-Mgt) · v0.25.0
+# FMO - Silo Cereais (antes Grain-Mgt) · v0.26.0
+
+> **v0.26.0 — Tudo o que se grava entre o login e o logout do turno pertence a esse turno, seja qual for a hora (todos os separadores: produção, CQ, manutenção, FSSC). Sem turno aberto, conta a hora. Silos: «Corrigir conteúdo / quantidade» muda o cereal, a cor, o grau e/ou a quantidade sem marcar vazio (justificação e PIN; fica no registo de correções). CQ → Monitorização: só os silos com milho; histórico em gráfico (temperatura máxima dos últimos 30 dias, na cor do nível) com a humidade semanal; a lista de registos fica por baixo.**
+>
+> *EN:* Everything saved between shift login and logout belongs to that shift, whatever the time (all tabs: production, QC, maintenance, FSSC). With no open shift, the clock decides. Silos: "Correct contents / quantity" changes the cereal, colour, grade and/or quantity without marking the silo empty (justification and PIN; kept in the corrections log). QC → Monitoring: maize silos only; history as a chart (maximum temperature over the last 30 days, in the level colour) with weekly moisture; the record list sits below.
 
 > **v0.25.0 — Sessão termina após 5 min sem uso (antes 30). Paragens: hora de início e estado «Em curso» ou «Terminada»; uma paragem em curso tem botão «Terminar» e, no logout, escolhe-se «Terminada» (com hora de fim) ou «Pendente», que passa ao turno seguinte como paragem em curso. Manutenção → Avarias: área Recepção / Limpeza / Armazenagem / Transferência (em vez de Moagem), tipo Mecânica / Eléctrica / Processo / Outra, sem «Número de técnicos». Definições: secção «Geral» retirada (fica só o modo de teste); lista de trabalhos do turno numa só língua.**
 >

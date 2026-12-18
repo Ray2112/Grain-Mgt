@@ -161,6 +161,8 @@
     let lots = {}, kg = 0, lastEmpty = null;
     evs.forEach(function (e) {
       if (e.type === 'EMPTY' && e.silo === siloId) { lots = {}; kg = 0; lastEmpty = e; return; }
+      // RECLASS = conteúdo (cereal, cor, grau) corrigido sem vazio (Zhax 18-12-2026): não mexe em kg nem lotes
+      if (e.type === 'RECLASS') return;
       // ADJUST = correção de stock aprovada com PIN e motivo (kg com sinal; não altera lotes)
       if (e.type === 'ADJUST') { if (e.silo === siloId) kg += num(e.kg) || 0; return; }
       // OPENING = quantidade inicial (stock existente antes de começar a registar)
@@ -393,7 +395,7 @@
 
   // ---------- cópia de segurança / backup validation ----------
   const STATUS = ['ACCEPTED', 'HELD', 'REJECTED'];
-  const EVT = ['IN', 'OUT', 'TRANSFER', 'EMPTY', 'OPENING', 'ADJUST'];
+  const EVT = ['IN', 'OUT', 'TRANSFER', 'EMPTY', 'OPENING', 'ADJUST', 'RECLASS'];   // RECLASS: Zhax 18-12-2026, conteúdo corrigido sem vazio
   function validBackup(d) {
     if (!d || d.app !== 'moagem-app' || (d.format !== 1 && d.format !== 3 && d.format !== 4)) return false;
     if (!Array.isArray(d.lots) || !Array.isArray(d.events) || !Array.isArray(d.settings)) return false;
@@ -463,7 +465,7 @@
   // ---------- identificadores de registo (sincronização futura) ----------
   // Cada registo tem um uid global (UUID v4) e o deviceId de origem. A chave local (IndexedDB) não é partilhada.
   const UID_STORES = ['lots', 'events', 'monitor', 'sevents', 'maint', 'fssc'];
-  const APP_VERSION = '0.25.0';
+  const APP_VERSION = '0.26.0';
   // Versão do mestre partilhado (silos e capacidades). Muda sempre que SILO_IDS ou as capacidades mudarem.
   const MASTER_VERSION = '2026-10-14.1';   // não muda: silos e capacidades iguais (só unidades internas)
   // Compara a versão do mestre gravada num registo/cópia com a desta app: 'same' | 'older' | 'newer' | 'missing'.
@@ -495,6 +497,9 @@
     if (out.operatorId === undefined) out.operatorId = (ctx && ctx.operatorId) || null;
     if (out.test === undefined) out.test = !!(ctx && ctx.test);
     if (out.uploadedAt === undefined) out.uploadedAt = null;
+    // Zhax 18-12-2026: com turno aberto (login sem logout), o registo novo pertence a esse turno, seja qual for a hora
+    const ss = out.shift === undefined && ctx && typeof ctx.session === 'function' ? ctx.session() : null;
+    if (ss && ss.id) { out.shift = ss.id; if (out.crew === undefined) out.crew = ss.crew || null; }
     if (out.crew === undefined) out.crew = (typeof out.date === 'string' && typeof out.time === 'string') ? crewOf(out.date, out.time) : null;
     if (out.shift === undefined) out.shift = (typeof out.date === 'string' && typeof out.time === 'string') ? shiftOf(out.date, out.time, ctx && ctx.starts).id : null;
     return out;

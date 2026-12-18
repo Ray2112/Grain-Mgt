@@ -6,18 +6,20 @@
   const CATS = ['intake', 'discharge', 'transfer', 'silo', 'monit', 'shift', 'stops', 'maint'];
   const T = {
     pt: { c_intake: 'Recepção', c_discharge: 'Descarga para a linha', c_transfer: 'Transferência', c_silo: 'Silos', c_monit: 'Monitorização', c_shift: 'Turno', c_stops: 'Paragens', c_maint: 'Manutenção',
-      lot: 'Lote {c} · {s} · {kg} · {cer} {col}', out: '{s} → {line}{bin} · {kg}', tr: '{s} → {to} · {kg}', empty: '{s} marcado vazio', opening: '{s} abertura {kg}', adjust: '{s} acerto {kg}',
+      lot: 'Lote {c} · {s} · {kg} · {cer} {col}', out: '{s} → {line}{bin} · {kg}', tr: '{s} → {to} · {kg}', empty: '{s} marcado vazio', opening: '{s} abertura {kg}', reclass: '{s} conteúdo corrigido: {a} → {b}', adjust: '{s} acerto {kg}',
       ROUND: '{s} leitura de temperatura', WEEKLY: '{s} inspecção semanal', TREAT: '{s} tratamento', DISP: '{s} disposição do CQ', OVERRIDE: '{s} correcção de estado', SENSOR: '{s} sensores',
       shiftIn: 'Login de turno — {by}', shiftOut: 'Logout de turno — {by}', stop: 'Paragem {c} · {m} min · {d}', work: 'Intervenção · {d}', other: '{k}' },
     en: { c_intake: 'Intake', c_discharge: 'Discharge to line', c_transfer: 'Transfer', c_silo: 'Silos', c_monit: 'Monitoring', c_shift: 'Shift', c_stops: 'Stoppages', c_maint: 'Maintenance',
-      lot: 'Lot {c} · {s} · {kg} · {cer} {col}', out: '{s} → {line}{bin} · {kg}', tr: '{s} → {to} · {kg}', empty: '{s} marked empty', opening: '{s} opening {kg}', adjust: '{s} adjustment {kg}',
+      lot: 'Lot {c} · {s} · {kg} · {cer} {col}', out: '{s} → {line}{bin} · {kg}', tr: '{s} → {to} · {kg}', empty: '{s} marked empty', opening: '{s} opening {kg}', reclass: '{s} contents corrected: {a} → {b}', adjust: '{s} adjustment {kg}',
       ROUND: '{s} temperature reading', WEEKLY: '{s} weekly inspection', TREAT: '{s} treatment', DISP: '{s} QC disposition', OVERRIDE: '{s} status correction', SENSOR: '{s} sensors',
       shiftIn: 'Shift login — {by}', shiftOut: 'Shift logout — {by}', stop: 'Stoppage {c} · {m} min · {d}', work: 'Intervention · {d}', other: '{k}' }
   };
   const real = x => x && !x.test;
   const ms = (date, time) => new Date(String(date) + 'T' + (time || '00:00')).getTime();
+  // Zhax 18-12-2026: o turno gravado no registo (login → logout) manda; sem turno gravado, pela data e hora
+  const shOf = (x, shiftOf) => x && typeof x.shift === 'string' && /^\d{4}-\d{2}-\d{2}\/[DN]$/.test(x.shift) ? { id: x.shift, date: x.shift.slice(0, 10), window: x.shift.slice(11) } : (x && x.date ? shiftOf(x.date, x.time) : { id: null, date: null, window: null });
   function items(d, day, shiftOf) {
-    const out = [], inDay = x => x && x.date && shiftOf(x.date, x.time).date === day;
+    const out = [], inDay = x => !!x && !!x.date && shOf(x, shiftOf).date === day;
     const add = (x, cat, kind) => { if (real(x) && inDay(x)) out.push({ t: ms(x.date, x.time), cat, kind, rec: x }); };
     (d.lots || []).filter(l => !l.cancelled).forEach(l => add(l, 'intake', 'lot'));
     (d.events || []).forEach(e => {
@@ -36,6 +38,7 @@
   function text(x, lang, fmtKg) {
     const L = T[lang] || T.pt, r = x.rec, kg = v => (typeof v === 'number' && isFinite(v)) ? fmtKg(v) : '—';
     const f = (k, v) => { let s = L[k] || L.other; Object.keys(v || {}).forEach(n => { s = s.split('{' + n + '}').join(v[n] == null ? '' : v[n]); }); return s; };
+    const dz = d => d && typeof d === 'object' ? [d.cereal, d.colour, d.grade].filter(Boolean).join(' ') : '';
     switch (x.kind) {
       case 'lot': return f('lot', { c: r.code || r.id, s: (r.dest || []).map(p => p.silo).join(', '), kg: kg(r.kg), cer: r.cereal || '', col: r.colour || '' });
       case 'OUT': return f('out', { s: r.silo, line: r.place || '', bin: r.bin ? ' / ' + r.bin : '', kg: kg(r.kg) });
@@ -43,6 +46,7 @@
       case 'EMPTY': return f('empty', { s: r.silo });
       case 'OPENING': return f('opening', { s: r.silo, kg: kg(r.kg) });
       case 'ADJUST': return f('adjust', { s: r.silo, kg: kg(r.kg) });
+      case 'RECLASS': return f('reclass', { s: r.silo, a: dz(r.from), b: dz(r.to) });
       case 'shiftIn': case 'shiftOut': return f(x.kind, { by: r.leader || r.by || '' });
       case 'stop': return f('stop', { c: r.code || '', m: r.durationMin == null ? '—' : r.durationMin, d: r.description || '' });
       case 'work': return f('work', { d: (r.equipment ? r.equipment + ' — ' : '') + (r.description || '') });
