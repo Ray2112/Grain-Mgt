@@ -136,7 +136,7 @@
   // ----- sessão (Início), wsl (Zhax, 08-12-2026), como na Moagem de Milho: login com função + PIN; com sessão os registos não pedem PIN
   // e gravam o título da função; as secções sem direito ficam só leitura. Termina ao fim de 30 min sem uso ou na mudança de turno.
   // Decisões dos quatro de cima ('top') e Definições pedem sempre o PIN escrito. Fica só neste telemóvel.
-  const SESSION_IDLE = 10 * 60000, SESSION_KEY = 'fmo.grain.session', FRESH_SCOPES = ['top', 'settings'];
+  const SESSION_IDLE = 10 * 60000, SESSION_KEY = 'fmo.grain.session', FRESH_SCOPES = ['top', 'settings', 'admin'];
   const ROLE_GROUPS = { mgmt: ['pm', 'head', 'chief'], sup: ['sup'], leader: window.Roles.LEAD, maint: window.Roles.MLEAD, qc: window.Roles.QC, fssc: window.Roles.FSSC, admin: window.Roles.ADMIN };
   const TAB_SCOPE = { prod: 'prod', qc: 'qc', maint: 'maint', fssc: 'fssc' };
   const shiftKey = function () { const sh = L.shiftOf(L.today(), L.nowTime()); return sh.date + '/' + sh.window; };
@@ -307,6 +307,7 @@
     $('#title').textContent = t(TITLES[S.tab]);
     $('#mill').textContent = S.settings.millName || t('app_name');
     $('#badge').textContent = t('offline_badge');
+    const ub = $('#appUpdate'); if (ub) { ub.textContent = '⟳ ' + t('upd_btn'); ub.title = t('upd_note'); }
     $('#footer').textContent = t('footer');
     document.querySelectorAll('nav button').forEach(function (b) {
       b.querySelector('span').textContent = t('tab_' + b.dataset.tab);
@@ -1888,16 +1889,18 @@
     if ('operatorId' in v) s.operatorId = (v.operatorId || '').trim() || null; s.testMode = v.testMode === 'on';
     s.suppliers = s.suppliers.map(function (x, i) { return (v['sup_' + i] || '').trim(); }).filter(Boolean);
   }
+  // Zhax 18-12-2026: Definições só para o Administrador (enquanto não houver PIN de Administrador, abrem com os quatro de cima)
+  function setScope() { return (S.settings.rolePins || {}).admin ? 'admin' : 'settings'; }
   function unlockSubmit(form) {
     const pin = form.querySelector('[name=unlockpin]');
-    gate('settings', pin ? pin.value : '').then(function (w) { if (w) { S.unlocked = true; render(); } });
+    gate(setScope(), pin ? pin.value : '').then(function (w) { if (w) { S.unlocked = true; render(); } });
   }
   function protSubmit(form) {
     if (!S.unlocked) return;
     const r = readProt(form);
     if (r.errors.length) { toast(r.errors[0]); return; }
     const pin = form.querySelector('[name=protpin]');
-    gate('settings', pin ? pin.value : '').then(function (w) {
+    gate(setScope(), pin ? pin.value : '').then(function (w) {
       if (!w) return;
       r.s.silos.forEach(function (x) { delete x._new; });
       S.settings = r.s;
@@ -1912,6 +1915,7 @@
     const a = b.dataset.action;
     if (a === 'hm-login') { sessionLogin(); return; }
     if (a === 'hm-logout') { sessionLogout(); return; }
+    if (a === 'app-update') { appUpdate(); return; }
     if (a === 'tab') { if (S.tab === 'settings' && b.dataset.tab !== 'settings') { S.unlocked = false; S.pinAdmin = false; } S.tab = b.dataset.tab; if (b.dataset.sub) S.sub[S.tab] = b.dataset.sub; S.sheet = null; render(); window.scrollTo(0, 0); }
     if (a === 'sub') { S.sub[b.dataset.tab] = b.dataset.sub; S.sheet = null; render(); window.scrollTo(0, 0); return; }
     if (a === 'new-lot') { S.form = newForm(); S.formAt = 'prod'; render(); window.scrollTo(0, 0); }
@@ -2066,6 +2070,29 @@
     if (f.type === 'jump') return f.silo + ' ' + at + ': ' + t('sn_f_jump') + ' (' + fmt1(f.prev) + ' → ' + fmt1(f.t) + ' °C)';
     if (f.type === 'stuck') return f.silo + ' ' + at + ': ' + t('sn_f_stuck') + ' (' + fmt1(f.t) + ' °C, ' + f.n + ' ' + t('sn_reports') + ')';
     return f.silo + ': ' + t('sn_f_' + f.type);
+  }
+  // Zhax 18-12-2026: botão «Actualizar» no topo — envia os registos deste telemóvel, traz os dados mais recentes da Dropbox
+  // (plano, temperaturas dos silos, estado das bins) e carrega a versão nova da app se houver
+  let updating = false;
+  function appUpdate() {
+    if (updating) return; updating = true; toast(t('upd_running'));
+    const res = [], step = function (k, p) { return Promise.resolve(p).then(function (r) { res.push((r === false ? '– ' : '✓ ') + t(k)); }, function () { res.push('✗ ' + t(k)); }); };
+    const R = window.RecSync, F = window.FeedSync;
+    let newer = null;
+    (R && R.signedIn && R.signedIn() ? step('upd_send', R.sync(false)) : Promise.resolve(res.push('✗ ' + t('upd_off'))))
+      .then(function () { return step('upd_plan', SU.refreshPlan ? SU.refreshPlan() : false); })
+      .then(function () { return step('upd_temps', refreshTemps(false)); })
+      .then(function () { return step('upd_bins', F && F.signedIn && F.signedIn() ? F.fetchStatus().then(function (st) { S.feed = { status: st, at: Date.now() }; }) : false); })
+      .then(function () {
+        const sw = navigator.serviceWorker ? navigator.serviceWorker.getRegistration().then(function (r) { return r && r.update(); }).catch(function () {}) : Promise.resolve();
+        return sw.then(function () { return fetch('sw.js?u=' + Date.now(), { cache: 'no-store' }); }).then(function (r) { return r.text(); })
+          .then(function (txt) { const m = /moagem-v([\d.]+)/.exec(txt); if (m && m[1] !== L.APP_VERSION) newer = m[1]; }).catch(function () {});
+      })
+      .then(function () {
+        updating = false;
+        if (newer) { toast(t('upd_new').replace('{v}', newer)); setTimeout(function () { location.reload(); }, 1500); return; }
+        return load().then(MU.reload).then(FU.reload).then(SU.reload).then(PS.reload).then(function () { render(); toast(res.join(' · ') + ' · v' + L.APP_VERSION); });
+      });
   }
   function refreshTemps(manual) {
     const F = window.FeedSync, cfg = window.FeedConfig || {};
