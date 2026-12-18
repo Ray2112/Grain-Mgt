@@ -117,3 +117,5 @@ nav button{padding:0 1px;min-height:52px}nav button span{white-space:normal;line
 .db-bar{display:grid;grid-template-columns:38px 1fr 110px;gap:8px;align-items:center;margin:5px 0}.db-bar small{color:#a9b6c9;font-size:10px;line-height:1.2}
 .db-track{background:#2d3a4f;border-radius:6px;height:12px;overflow:hidden}.db-track div{height:100%;border-radius:6px}
 @media(min-width:700px){.db-tiles{grid-template-columns:repeat(4,1fr)}}
+
+.pill.upd{border:0;font:inherit;cursor:pointer;background:#facc15;color:#14210f;font-weight:700;margin-left:6px}

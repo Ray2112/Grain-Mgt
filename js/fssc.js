@@ -6,6 +6,7 @@
  *   close      — fecho do mês pelo supervisor de CQ com PIN (guarda a pontuação e as contagens)
  *   reopen     — reabertura de um mês fechado (PIN e motivo)
  *   complaint  — reclamação de cliente (só Prodn-Mgt): recebida em, cliente, produto, lote, motivo, descrição, segurança alimentar, responsável, prazo
+ *   complaintEdit — correcção dos dados de uma reclamação (Chief Miller ou acima; Zhax 18-12-2026): campos novos + motivo; o último manda
  *   complaintUpd — seguimento: correcção (remedy), acção adicional (further), prevenção da repetição (prevention), fecho com verificação
  *   void       — anulação de um registo
  * Classificação (Zhax, 28-10-2026: como na auditoria FSSC, Parte 3 §6.2): Conforme, NC Menor, NC Maior, NC Crítica, N/A.
@@ -14,7 +15,7 @@
  * Prodn-Mgt e Grain-Mgt avaliam a sua área; as pontuações ficam separadas (Zhax, 28-10-2026). */
 (function (root) {
   'use strict';
-  const KINDS = ['doc', 'grade', 'actionDone', 'close', 'reopen', 'complaint', 'complaintUpd', 'void', 'training', 'trainingAtt', 'oaLogin', 'oaLogout'];   // v2.21.0: login/logout do dia (Acções em aberto)
+  const KINDS = ['doc', 'grade', 'actionDone', 'close', 'reopen', 'complaint', 'complaintUpd', 'complaintEdit', 'void', 'training', 'trainingAtt', 'oaLogin', 'oaLogout'];   // v2.21.0: login/logout do dia (Acções em aberto)
   // Motivos de reclamação (lista FMIP para farinha de milho; 'other' com descrição)
   const COMPLAINT_REASONS = ['foreign', 'infestation', 'quality', 'moisture', 'mixed', 'weight', 'packaging', 'labelling', 'allergen', 'taste', 'other'];
   // Cliente interno (Grain-Mgt: FMO moagem, FRA fábrica de rações) ou externo (outras moagens) — Zhax, 28-10-2026
@@ -163,6 +164,13 @@
     if (!txt(o.by)) e.push('by');
     return e;
   }
+  // Zhax 18-12-2026: correcção dos dados de uma reclamação já gravada (Chief Miller ou acima, com motivo)
+  const EDIT_FIELDS = ['received', 'customer', 'customerType', 'customerId', 'ref', 'product', 'lot', 'reason', 'description', 'foodSafety', 'owner', 'due'];
+  function validateComplaintEdit(o, c) {
+    const e = c ? validateComplaint(Object.assign({}, c, o, { by: o.by })) : ['complaint'];
+    if (!txt(o.editReason)) e.push('editReason');
+    return e;
+  }
   // Seguimento: pelo menos um campo; fechar exige correcção e prevenção (já registadas ou neste registo) e a verificação da eficácia
   function validateComplaintUpd(o, c) {
     const e = [];
@@ -180,8 +188,10 @@
   // Estado de cada reclamação: campos de seguimento = o último texto registado de cada um; fechada pelo último 'closed'
   function complaints(entries, today) {
     const E = effective(entries);
-    const ups = E.filter(e => e.kind === 'complaintUpd');
-    return E.filter(e => e.kind === 'complaint').map(c => {
+    const ups = E.filter(e => e.kind === 'complaintUpd'), eds = E.filter(e => e.kind === 'complaintEdit').sort((a, b) => (a.t || 0) - (b.t || 0));
+    return E.filter(e => e.kind === 'complaint').map(c0 => {
+      const edits = eds.filter(x => x.complaintUid === c0.uid), c = Object.assign({}, c0);
+      edits.forEach(x => EDIT_FIELDS.forEach(k => { if (x[k] !== undefined) c[k] = x[k]; }));
       const s = { remedy: '', further: '', prevention: '', status: 'open', verification: '', closedOn: null, closedBy: null };
       const mine = ups.filter(u => u.complaintUid === c.uid);
       mine.forEach(u => {
@@ -190,7 +200,7 @@
         else if (u.status === 'open') s.status = 'open';
       });
       const open = s.status !== 'closed';
-      return Object.assign({ complaint: c, id: complaintId(c), uid: c.uid, updates: mine, open, overdue: open && DAY_RE.test(c.due || '') && today > c.due,
+      return Object.assign({ complaint: c, id: complaintId(c0), uid: c.uid, updates: mine, edits, open, overdue: open && DAY_RE.test(c.due || '') && today > c.due,
         daysOpen: DAY_RE.test(c.received || '') ? Math.round((Date.parse(open ? today : (s.closedOn || today)) - Date.parse(c.received)) / 86400000) : null }, s);
     }).sort((a, b) => (a.open === b.open ? 0 : a.open ? -1 : 1) || (a.complaint.received < b.complaint.received ? 1 : -1));
   }
@@ -295,6 +305,6 @@
   }
 
   const api = { ytd, monthPlan, oaDay, adequacy, validateTraining, validateAttendance, namesOf, trainings, trainingMonth, KINDS, GRADES, POINTS, CAP, DOC_STATUS, CLOSE_BY_DAY, COMPLAINT_REASONS, CUSTOMER_TYPES, monthOf, addMonths, addMonthsDay, effective, applicable,
-    validateGrade, validateDoc, docs, docCoverage, grades, score, bandOf, monthState, actions, complaintId, validateComplaint, validateComplaintUpd, complaints, warnings };
+    validateGrade, validateDoc, docs, docCoverage, grades, score, bandOf, monthState, actions, complaintId, validateComplaint, validateComplaintUpd, validateComplaintEdit, EDIT_FIELDS, complaints, warnings };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Fssc = api;
 })(typeof window !== 'undefined' ? window : this);

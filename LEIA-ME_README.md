@@ -1,4 +1,8 @@
-# FMO - Silo Cereais (antes Grain-Mgt) · v0.26.0
+# FMO - Silo Cereais (antes Grain-Mgt) · v0.27.0
+
+> **v0.27.0 — Definições só para o Administrador (até haver PIN de Administrador, abrem com PIN de topo). Botão «Actualizar» no topo: envia os registos, traz plano, temperaturas e estado das bins da Dropbox e carrega a versão nova.**
+>
+> *EN:* v0.27.0 — Settings for the Administrator only (until an Administrator PIN is set, a top PIN opens them). "Update" button at the top: sends records, fetches plan, temperatures and bin status from Dropbox and loads the new version.
 
 > **v0.26.0 — Tudo o que se grava entre o login e o logout do turno pertence a esse turno, seja qual for a hora (todos os separadores: produção, CQ, manutenção, FSSC). Sem turno aberto, conta a hora. Silos: «Corrigir conteúdo / quantidade» muda o cereal, a cor, o grau e/ou a quantidade sem marcar vazio (justificação e PIN; fica no registo de correções). CQ → Monitorização: só os silos com milho; histórico em gráfico (temperatura máxima dos últimos 30 dias, na cor do nível) com a humidade semanal; a lista de registos fica por baixo.**
 >
