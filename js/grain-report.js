@@ -7,8 +7,10 @@
   const r3 = x => Math.round(x * 1000) / 1000;
   const kgOf = v => (typeof v === 'number' && isFinite(v)) ? v : null;
   // items = GrainBook.items(d, day, shiftOf); win = '' | 'D' | 'N'
+  // Zhax 18-12-2026: o turno gravado no registo (login → logout) manda; sem turno gravado, pela data e hora
+  const shOf = (x, shiftOf) => x && typeof x.shift === 'string' && /^\d{4}-\d{2}-\d{2}\/[DN]$/.test(x.shift) ? { id: x.shift, date: x.shift.slice(0, 10), window: x.shift.slice(11) } : (x && x.date ? shiftOf(x.date, x.time) : { id: null, date: null, window: null });
   function summary(items, win, shiftOf) {
-    const its = (items || []).filter(x => !win || shiftOf(x.rec.date, x.rec.time).window === win);
+    const its = (items || []).filter(x => !win || shOf(x.rec, shiftOf).window === win);
     const of = k => its.filter(x => x.kind === k).map(x => x.rec);
     const sum = (a, f) => r3(a.reduce((s, x) => s + (kgOf(f(x)) || 0), 0));
     const lots = of('lot'), outs = of('OUT'), trs = of('TRANSFER'), stops = of('stop');

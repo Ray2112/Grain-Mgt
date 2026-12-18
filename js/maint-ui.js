@@ -179,7 +179,15 @@ window.MaintUI = function (C) {
     const [y, m, dd] = d.split('-').map(Number), [h, mi] = hm.split(':').map(Number);
     return new Date(y, m - 1, dd, h, mi).getTime();
   }
-  function sh() { if (!st.sh) st.sh = Object.assign({}, C.shiftNow()); return st.sh; }
+  // Zhax 18-12-2026: tudo o que se grava entre o login e o logout pertence a esse turno. Com login de manutenção aberto
+  // (sem logout) neste telemóvel, vale esse turno; senão o turno aberto da produção / a hora (C.shiftNow). Assumido: 24 h no máximo.
+  function nowShift() {
+    const eff = M.effective ? M.effective(st.entries || []) : (st.entries || []);
+    const li = eff.filter(e => e && e.kind === 'mLogin' && e.prodDay && e.period).sort((a, b) => (b.t || 0) - (a.t || 0))[0];
+    if (li && Date.now() - (li.t || 0) < 24 * 3600000 && !eff.some(e => e && e.kind === 'mLogout' && e.prodDay === li.prodDay && e.period === li.period)) return { day: li.prodDay, period: li.period };
+    return Object.assign({}, C.shiftNow());
+  }
+  function sh() { if (!st.sh) st.sh = nowShift(); return st.sh; }
   function week() { if (!st.week) st.week = M.weekOf(sh().day); return st.week; }
 
   // ---------- dados ----------
@@ -583,7 +591,7 @@ window.MaintUI = function (C) {
   async function savePmUp() {
     const f = st.form, s = M.pmState(st.entries, today()).find(x => x.uid === f.jobUid);
     if (errs(M.validatePmUpdate(f, s && s.open ? s.job : null))) return;
-    const sn = C.shiftNow();
+    const sn = nowShift();
     st.sh = Object.assign({}, sn);   // o progresso é do turno em que é registado
     await save({ kind: 'pmUpdate', jobUid: f.jobUid, status: f.status, progressPct: f.status === 'in_progress' ? M.num(f.progressPct) : null,
       newDue: f.status === 'postponed' ? f.newDue : null, doneBy: f.status === 'done' ? f.doneBy.trim() : null, note: f.note.trim(), by: f.by.trim() });
@@ -659,7 +667,7 @@ window.MaintUI = function (C) {
       ${rows.join('') || `<p class="mt-sub">${esc(t('noAttention'))}</p>`}</section>`;
   }
   const passOf = id => M.passageOf(id, C.passages()) || {};
-  const rollBase = f => { const p = passOf(f.passageId); st.sh = Object.assign({}, C.shiftNow()); return { passageId: f.passageId, lineId: p.lineId || null, passageName: p.name || null }; };
+  const rollBase = f => { const p = passOf(f.passageId); st.sh = nowShift(); return { passageId: f.passageId, lineId: p.lineId || null, passageName: p.name || null }; };
   async function saveRollCheck() {
     const f = st.form;
     if (errs(M.validateRollCheck(f, C.passages()))) return;
@@ -716,7 +724,7 @@ window.MaintUI = function (C) {
     if (!r || !r.ok) { f.pin = ''; return C.toast(C.pinMsg ? C.pinMsg(r || {}) : t('pinWrong')); }
     const rec = f.scope === 'hours' ? { kind: 'rollConfig', scope: 'hours', group: f.group, hours: M.num(f.hours), previous: rollCtx().limits[f.group] }
       : Object.assign({ kind: 'rollConfig', scope: 'rollIds' }, rollBase(f), { rollFast: f.rollFast.trim(), rollSlow: f.rollSlow.trim() });
-    st.sh = Object.assign({}, C.shiftNow());
+    st.sh = nowShift();
     await save(Object.assign(rec, { reason: f.reason.trim(), by: f.by.trim() }));
   }
 

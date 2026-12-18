@@ -80,6 +80,15 @@
       return ins.find(r => !st.recs.some(o => o.kind === 'shiftOut' && o.shift === r.shift)) || null;
     }
     const sel = () => st.sel || (st.sel = (o => o ? { day: o.prodDay, win: o.period } : cur())(openShift()));
+    // Zhax 18-12-2026: tudo o que se grava entre o login e o logout pertence a esse turno (todos os separadores), seja qual for a hora.
+    // Turno aberto = o login mais recente deste telemóvel ainda sem logout. Assumido: deixa de contar 12 h depois do fim do turno.
+    function sessionShift() {
+      const now = Date.now(), li = (st.recs || []).filter(r => r.kind === 'shiftIn' && r.prodDay && r.period && (r.t || 0) <= now + 60000).sort((a, b) => b.t - a.t)[0];
+      if (!li || (st.recs || []).some(o => o.kind === 'shiftOut' && o.shift === li.shift)) return null;
+      const [y, m, d] = li.prodDay.split('-').map(Number), end = li.period === 'D' ? new Date(y, m - 1, d, 19).getTime() : new Date(y, m - 1, d + 1, 7).getTime();
+      if (now > end + 12 * 3600000) return null;
+      return { id: li.prodDay + '/' + li.period, day: li.prodDay, period: li.period, crew: li.crew || null };
+    }
     const outMsg = o => t('outMissing', { s: o.period === 'N' ? t('sN') : t('sD'), d: String(o.date || '').split('-').reverse().join('/'), l: o.leader || '' });
     function issueOut() { const o = openShift(); return o ? outMsg(o) : null; }
     const sid = s => s.day + '/' + s.win;
@@ -271,7 +280,7 @@
       add(t('recKg'), [[t('xDate'), t('xTime'), t('xLot'), t('xGuia'), t('xSupplier'), t('xPlate'), t('xCereal'), t('xColour'), 'kg'], ...r.lots.map(l => [l.date, l.time, l.code || l.id, l.guia, l.supplier, l.plate, l.cereal, l.colour, l.kg])]);
       add(t('sentKg'), [[t('xDate'), t('xTime'), t('xSilo'), t('xBin'), t('xLine'), 'kg', t('xOperator'), t('xWarnings')], ...r.outs.map(e => [e.date, e.time, e.silo, e.bin, e.place, e.kg, e.operator, (e.warnings || []).join(' · ')])]);
       add(t('transfers'), [[t('xDate'), t('xTime'), t('xFrom'), t('xTo'), 'kg', t('xOperator')], ...r.transfers.map(e => [e.date, e.time, e.silo, e.toSilo, e.kg, e.operator])]);
-      add(t('monit'), [[t('xDate'), t('xTime'), t('xKind'), t('xSilo'), t('xBy')], ...C.S.mon.filter(m => m.date && C.L.shiftOf(m.date, m.time).id === sid(s)).map(m => [m.date, m.time, m.kind, m.silo, m.by])]);
+      add(t('monit'), [[t('xDate'), t('xTime'), t('xKind'), t('xSilo'), t('xBy')], ...C.S.mon.filter(m => m.date && (/^\d{4}-\d{2}-\d{2}\/[DN]$/.test(m.shift || '') ? m.shift : C.L.shiftOf(m.date, m.time).id) === sid(s)).map(m => [m.date, m.time, m.kind, m.silo, m.by])]);
       add(t('stops'), [[t('xTime'), t('xType'), t('xCode'), t('xDur'), t('xFault'), t('xAction'), t('xBy')], ...st.recs.filter(x => x.kind === 'stop' && x.shift === sid(s)).map(x => [x.time, x.stopKind || x.category, x.code, x.durationMin, x.description, x.action || '', x.by])]);
       const end = lo ? lo.stockEnd : [];
       add(t('xStock'), [[t('xSilo'), t('stockStart') + ' (kg)', t('stockEnd') + ' (kg)'], ...(li.stockStart || []).map(x => [x.silo, x.kg, (end.find(y => y.silo === x.silo) || {}).kg])]);
@@ -316,6 +325,6 @@
         '<label>' + esc(C.t('sj_new')) + '<input id="sj_txt"></label>' +
         '<button type="button" class="btn small" data-sact="jobadd">' + esc(C.t('sj_add')) + '</button></div>';
     }
-    return { view, issue, issueOut, reload, refreshPlan, jobsEditor, recs: () => st.recs };
+    return { sessionShift, view, issue, issueOut, reload, refreshPlan, jobsEditor, recs: () => st.recs };
   };
 })(typeof window !== 'undefined' ? window : this);
