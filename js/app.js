@@ -136,7 +136,7 @@
   // ----- sessão (Início), wsl (Zhax, 08-12-2026), como na Moagem de Milho: login com função + PIN; com sessão os registos não pedem PIN
   // e gravam o título da função; as secções sem direito ficam só leitura. Termina ao fim de 30 min sem uso ou na mudança de turno.
   // Decisões dos quatro de cima ('top') e Definições pedem sempre o PIN escrito. Fica só neste telemóvel.
-  const SESSION_IDLE = 5 * 60000, SESSION_KEY = 'fmo.grain.session', FRESH_SCOPES = ['top', 'settings'];
+  const SESSION_IDLE = 10 * 60000, SESSION_KEY = 'fmo.grain.session', FRESH_SCOPES = ['top', 'settings'];
   const ROLE_GROUPS = { mgmt: ['pm', 'head', 'chief'], sup: ['sup'], leader: window.Roles.LEAD, maint: window.Roles.MLEAD, qc: window.Roles.QC, fssc: window.Roles.FSSC, admin: window.Roles.ADMIN };
   const TAB_SCOPE = { prod: 'prod', qc: 'qc', maint: 'maint', fssc: 'fssc' };
   const shiftKey = function () { const sh = L.shiftOf(L.today(), L.nowTime()); return sh.date + '/' + sh.window; };
@@ -150,7 +150,7 @@
     return !!S.session;
   }
   function touchSession() { if (S.session) { S.session.last = Date.now(); saveSession(); } }
-  // Zhax 16-12-2026: escrever também conta como uso; ao fim de 5 min sem uso o ecrã volta a pedir o login
+  // Zhax 16-12-2026: escrever também conta como uso; ao fim de 10 min sem uso o ecrã volta a pedir o login
   document.addEventListener('input', function () { if (S.session && sessionOk()) touchSession(); });
   setInterval(function () { if (S.session && !sessionOk()) render(); }, 20000);
   const sessTitle = function () { return window.Roles.title(S.session.role, I18n.lang); };
@@ -209,7 +209,53 @@
       : '<label>' + esc(t('hm_role')) + ' *<select id="hm_grp"><option value="">—</option>' + Object.keys(ROLE_GROUPS).map(function (g) { return '<option value="' + g + '">' + esc(t('hmg_' + g)) + '</option>'; }).join('') + '</select></label>' +
         '<label>' + esc(t('pin')) + ' *<input id="hm_pin" type="password" maxlength="4" autocomplete="off"></label><button type="button" class="btn primary block" data-action="hm-login">' + esc(t('hm_login')) + '</button>' +
         (noPins() ? '<p class="small muted">' + esc(t('pin_first')) + '</p>' : '')) + '<p class="small muted">' + esc(t('hm_note')) + '</p></div>';
-    return h + weekCard();
+    return h + dashCard() + weekCard();
+  }
+  // Zhax 18-12-2026 (tarde): painel na página inicial, próprio dos silos (stock, ocupação, estado do grão, entradas/saídas, lotes)
+  function dashCard() {
+    const COL = ['#34d399', '#86efac', '#facc15', '#fb923c', '#f87171', '#b91c1c'];
+    const tn = function (kg) { return fmtNum((Number(kg) || 0) / 1000, 1) + ' t'; };
+    const rows = S.settings.silos.map(function (s) { const ss = siloSt(s), cap = L.binState(s, S.events).cap; return { s: s, ss: ss, kg: ss.kg || 0, cap: cap !== null && cap > 0 ? cap : null }; });
+    const stock = rows.reduce(function (a, r) { return a + Math.max(0, r.kg); }, 0), capT = rows.reduce(function (a, r) { return a + (r.cap || 0); }, 0);
+    const used = capT ? Math.min(100, stock / capT * 100) : null, full = rows.filter(function (r) { return r.kg > 0; });
+    const lvN = [0, 0, 0]; let held = 0;
+    full.forEach(function (r) { if (r.ss.noData) return; lvN[r.ss.level >= 4 ? 2 : r.ss.level >= 2 ? 1 : 0]++; if (r.ss.held) held++; });
+    const today = L.today(), d0 = L.addDays(today, -6), days = [];
+    for (let i = 0; i < 7; i++) days.push({ d: L.addDays(d0, i), inn: 0, out: 0 });
+    S.events.forEach(function (e) { const x = days.find(function (y) { return y.d === e.date; }), kg = L.num(e.kg); if (!x || kg === null || isNaN(kg) || kg <= 0) return; if (e.type === 'IN') x.inn += kg; if (e.type === 'OUT') x.out += kg; });
+    const sIn = days.reduce(function (a, x) { return a + x.inn; }, 0), sOut = days.reduce(function (a, x) { return a + x.out; }, 0);
+    const q = days.reduce(function (a, x) { const r = qcDay(x.d, ''); return { acc: a.acc + (r.acc || 0), held: a.held + (r.held || 0), rej: a.rej + (r.rej || 0) }; }, { acc: 0, held: 0, rej: 0 }), qn = q.acc + q.held + q.rej;
+    const tile = function (cls, lab, val, sub) { return '<div class="db-tile ' + cls + '"><span>' + esc(lab) + '</span><b>' + val + '</b><small>' + sub + '</small></div>'; };
+    let h = '<div class="card db stack"><h2>' + esc(t('db_title')) + '</h2><p class="small db-sub">' + esc(t('db_note')) + '</p><div class="db-tiles">' +
+      tile('c1', t('db_stock'), esc(tn(stock)), esc(used !== null ? t('db_of_cap').replace('{p}', fmtNum(used, 0)).replace('{c}', tn(capT)) : t('cap_not_set'))) +
+      tile('c2', t('db_cond'), '<i style="color:' + COL[0] + ';font-style:normal">' + lvN[0] + '</i> · <i style="color:' + COL[2] + ';font-style:normal">' + lvN[1] + '</i> · <i style="color:' + COL[4] + ';font-style:normal">' + lvN[2] + '</i>', esc(t('db_cond_sub').replace('{n}', full.length).replace('{h}', held).replace('{x}', full.filter(function (r) { return r.ss.noData; }).length))) +
+      tile('c3', t('db_flow'), esc(tn(sIn)) + ' / ' + esc(tn(sOut)), esc(t('db_flow_sub'))) +
+      tile('c4', t('db_lots'), qn ? fmtNum(q.acc / qn * 100, 0) + '%' : '—', esc(t('db_lots_sub').replace('{a}', q.acc).replace('{h}', q.held).replace('{r}', q.rej))) + '</div>';
+    // ocupação por silo: barra horizontal na cor do estado do grão
+    const empt = rows.filter(function (r) { return !(r.kg > 0); }).map(function (r) { return r.s.id; });
+    h += '<div class="db-panel"><h3>' + esc(t('db_fill')) + '</h3>' + (full.length ? full.map(function (r) {
+      const pct = r.cap ? Math.max(0, Math.min(100, r.kg / r.cap * 100)) : null, c = r.kg > 0 && !r.ss.noData ? (COL[r.ss.level] || COL[0]) : '#64748b';
+      return '<div class="db-bar"><span class="mono">' + esc(r.s.id) + '</span><div class="db-track"><div style="width:' + (pct === null ? (r.kg > 0 ? 100 : 0) : pct.toFixed(1)) + '%;background:' + c + (pct === null ? ';opacity:.4' : '') + '"></div></div><small>' + (r.kg > 0 ? esc(tn(r.kg)) + (pct !== null ? ' · ' + fmtNum(pct, 0) + '%' : '') + '<br>' + esc(siloDesig(r.s)) : esc(t('silo_empty'))) + '</small></div>';
+    }).join('') : '<p class="small db-sub">' + esc(t('no_stock')) + '</p>') + (empt.length ? '<p class="small db-sub">' + esc(t('db_empty').replace('{s}', empt.join(', '))) + '</p>' : '') + '</div>';
+    // entradas e saídas, 7 dias
+    const W = 320, H = 120, pl = 30, pb = 16, pt = 6, mx = Math.max(1, Math.max.apply(null, days.map(function (x) { return Math.max(x.inn, x.out); })));
+    const bw = (W - pl - 6) / 7, Y = function (v) { return pt + (H - pt - pb) * (1 - v / mx); };
+    let g = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" role="img" aria-label="' + esc(t('db_flow')) + '"><line x1="' + pl + '" x2="' + (W - 6) + '" y1="' + Y(0) + '" y2="' + Y(0) + '" stroke="#4b5b73"/><text x="' + (pl - 4) + '" y="' + (Y(mx) + 8) + '" font-size="9" text-anchor="end" fill="#a9b6c9">' + esc(tn(mx)) + '</text>';
+    days.forEach(function (x, i) {
+      const x0 = pl + i * bw, w = bw * 0.36;
+      g += '<g><title>' + esc(x.d.split('-').reverse().join('/') + ' · ' + t('mov_in') + ' ' + tn(x.inn) + ' · ' + t('mov_out') + ' ' + tn(x.out)) + '</title>';
+      if (x.inn) g += '<rect x="' + (x0 + bw * 0.1).toFixed(1) + '" y="' + Y(x.inn).toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + (Y(0) - Y(x.inn)).toFixed(1) + '" rx="2" fill="#34d399"/>';
+      if (x.out) g += '<rect x="' + (x0 + bw * 0.54).toFixed(1) + '" y="' + Y(x.out).toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + (Y(0) - Y(x.out)).toFixed(1) + '" rx="2" fill="#38bdf8"/>';
+      g += '<rect x="' + x0.toFixed(1) + '" y="' + pt + '" width="' + bw.toFixed(1) + '" height="' + (H - pt - pb) + '" fill="transparent"/></g><text x="' + (x0 + bw / 2).toFixed(1) + '" y="' + (H - 4) + '" font-size="9" text-anchor="middle" fill="#a9b6c9">' + esc(x.d.slice(8, 10) + '/' + x.d.slice(5, 7)) + '</text>';
+    });
+    h += '<div class="db-panel"><h3>' + esc(t('db_flow7')) + '</h3>' + g + '</svg><p class="small db-sub"><span style="color:#34d399">■</span> ' + esc(t('mov_in')) + ' · <span style="color:#38bdf8">■</span> ' + esc(t('mov_out')) + '</p></div>';
+    // anel: ocupação total
+    if (used !== null) {
+      const r = 38, L2 = 2 * Math.PI * r;
+      h += '<div class="db-panel db-donut"><svg viewBox="0 0 100 100" width="110" role="img" aria-label="' + esc(t('db_stock')) + '"><circle cx="50" cy="50" r="' + r + '" fill="none" stroke="#2d3a4f" stroke-width="11"/><circle cx="50" cy="50" r="' + r + '" fill="none" stroke="#38bdf8" stroke-width="11" stroke-linecap="round" stroke-dasharray="' + (used / 100 * L2).toFixed(1) + ' ' + L2.toFixed(1) + '" transform="rotate(-90 50 50)"/><text x="50" y="55" font-size="15" font-weight="700" text-anchor="middle" fill="#fff">' + fmtNum(used, 0) + '%</text></svg>' +
+        '<div class="small db-sub">' + esc(t('db_used')) + '<br><b style="color:#fff">' + esc(tn(stock)) + '</b> / ' + esc(tn(capT)) + '<br>' + esc(t('db_free')) + ' ' + esc(tn(Math.max(0, capT - stock))) + '</div></div>';
+    }
+    return h + '</div>';
   }
   function weekCard() {
     const today = L.shiftOf(L.today(), L.nowTime()).date, d0 = new Date(today + 'T12:00:00Z'), dow = (d0.getUTCDay() + 6) % 7, days = [];
@@ -763,13 +809,56 @@
     });
     h += corrLog();
     const evs = L.sortEvents(S.events).reverse().slice(0, 50);
-    h += '<h2>' + esc(t('events')) + '</h2>';
+    h += '<h2>' + esc(t('events')) + '</h2>' + movChart();
+    h += '<details class="card"><summary><b>' + esc(t('mov_list')) + '</b> (' + evs.length + ')</summary>';
     h += evs.length ? evs.map(function (e) {
       const what = e.type === 'TRANSFER' ? esc(e.silo) + ' → ' + esc(e.toSilo) : esc(e.silo);
       return '<div class="card row small"><div class="grow"><strong>' + esc(t('ev_' + e.type)) + '</strong> · ' + what + (e.place && e.type === 'OUT' ? ' → ' + esc(placeName(e.place)) + (e.bin ? ' · ' + esc(e.bin) : '') : '') + (e.auth ? ' · <span class="flag">⚠ ' + esc(t('authorized')) + '</span>' : '') +
         '<div class="muted">' + esc(e.date) + ' ' + esc(e.time) + (e.lots && e.lots.length ? ' · ' + e.lots.map(function (x) { return esc(L.lotLabel(S.lots, x)); }).join(', ') : '') + (e.prodLot ? ' · ' + esc(e.prodLot) : '') + (e.operator ? ' · ' + esc(e.operator) : '') + '</div></div><div>' + (e.kg ? fmtKg(e.kg) : (e.type === 'EMPTY' && e.writeOff ? '−' + fmtKg(e.writeOff) : '')) + '</div></div>';
     }).join('') : '<p class="muted">' + esc(t('no_events')) + '</p>';
-    return h;
+    return h + '</details>';
+  }
+
+  // Zhax 18-12-2026 (tarde): movimentos em gráfico — kg por dia nos últimos 14 dias (entradas para cima, saídas para a moagem para baixo, transferências à parte)
+  function movChart() {
+    const N = 14, d0 = L.addDays(L.today(), -(N - 1)), days = [];
+    for (let i = 0; i < N; i++) days.push({ d: L.addDays(d0, i), inn: 0, out: 0, tr: 0 });
+    const bySilo = {};
+    S.events.forEach(function (e) {
+      const i = days.findIndex(function (x) { return x.d === e.date; }), kg = L.num(e.kg);
+      if (i < 0 || kg === null || isNaN(kg) || kg <= 0) return;
+      const k = e.type === 'IN' ? 'inn' : e.type === 'OUT' ? 'out' : e.type === 'TRANSFER' ? 'tr' : null;
+      if (!k) return;
+      days[i][k] += kg;
+      const add = function (id, f) { if (!id) return; bySilo[id] = bySilo[id] || { inn: 0, out: 0, trIn: 0, trOut: 0 }; bySilo[id][f] += kg; };
+      if (k === 'inn') add(e.silo, 'inn'); else if (k === 'out') add(e.silo, 'out'); else { add(e.silo, 'trOut'); add(e.toSilo, 'trIn'); }
+    });
+    const tot = days.reduce(function (a, x) { return { inn: a.inn + x.inn, out: a.out + x.out, tr: a.tr + x.tr }; }, { inn: 0, out: 0, tr: 0 });
+    if (!tot.inn && !tot.out && !tot.tr) return '<p class="small muted">' + esc(t('mov_none')) + '</p>';
+    const W = 340, H = 170, pl = 34, pr = 6, pt = 8, pb = 18, mid = pt + (H - pt - pb) / 2;
+    const mx = Math.max.apply(null, days.map(function (x) { return Math.max(x.inn, x.out, x.tr); })) || 1, half = (H - pt - pb) / 2;
+    const bw = (W - pl - pr) / N, ton = function (v) { return fmtNum(v / 1000, v >= 10000 ? 0 : 1) + ' t'; };
+    let g = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" role="img" aria-label="' + esc(t('mov_chart')) + '">';
+    g += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + mid + '" y2="' + mid + '" stroke="#999"/>';
+    g += '<text x="' + (pl - 4) + '" y="' + (pt + 8) + '" font-size="9" text-anchor="end" fill="#666">' + esc(ton(mx)) + '</text><text x="' + (pl - 4) + '" y="' + (H - pb) + '" font-size="9" text-anchor="end" fill="#666">' + esc(ton(mx)) + '</text>';
+    days.forEach(function (x, i) {
+      const x0 = pl + i * bw, w = Math.max(2, bw * 0.38);
+      const hi = x.inn / mx * half, ho = x.out / mx * half, ht = x.tr / mx * half;
+      const tip = x.d.split('-').reverse().join('/') + ' · ' + t('mov_in') + ' ' + ton(x.inn) + ' · ' + t('mov_out') + ' ' + ton(x.out) + ' · ' + t('mov_tr') + ' ' + ton(x.tr);
+      g += '<g><title>' + esc(tip) + '</title>';
+      if (hi) g += '<rect x="' + (x0 + bw * 0.08).toFixed(1) + '" y="' + (mid - hi).toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + hi.toFixed(1) + '" fill="#2F7D4A"/>';
+      if (ht) g += '<rect x="' + (x0 + bw * 0.54).toFixed(1) + '" y="' + (mid - ht).toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + ht.toFixed(1) + '" fill="#4A78A8"/>';
+      if (ho) g += '<rect x="' + (x0 + bw * 0.08).toFixed(1) + '" y="' + mid + '" width="' + w.toFixed(1) + '" height="' + ho.toFixed(1) + '" fill="#C27A12"/>';
+      g += '<rect x="' + x0.toFixed(1) + '" y="' + pt + '" width="' + bw.toFixed(1) + '" height="' + (H - pt - pb) + '" fill="transparent"/></g>';
+      if (i % 2 === (N - 1) % 2) g += '<text x="' + (x0 + bw / 2).toFixed(1) + '" y="' + (H - 5) + '" font-size="9" text-anchor="middle" fill="#666">' + esc(x.d.slice(8, 10) + '/' + x.d.slice(5, 7)) + '</text>';
+    });
+    g += '</svg>';
+    const key = function (c, k, v) { return '<span class="small"><span style="display:inline-block;width:10px;height:10px;background:' + c + ';margin-right:4px"></span>' + esc(t(k)) + ' <b>' + esc(ton(v)) + '</b></span>'; };
+    const ids = Object.keys(bySilo).sort();
+    const tbl = '<div class="tablewrap"><table class="tbl small"><tr><th>' + esc(t('silo')) + '</th><th>' + esc(t('mov_in')) + '</th><th>' + esc(t('mov_out')) + '</th><th>' + esc(t('mov_trin')) + '</th><th>' + esc(t('mov_trout')) + '</th></tr>' +
+      ids.map(function (id) { const b = bySilo[id], c = function (v) { return v ? esc(ton(v)) : '—'; }; return '<tr><td class="mono">' + esc(id) + '</td><td>' + c(b.inn) + '</td><td>' + c(b.out) + '</td><td>' + c(b.trIn) + '</td><td>' + c(b.trOut) + '</td></tr>'; }).join('') + '</table></div>';
+    return '<div class="card stack"><div class="small muted">' + esc(t('mov_note', { n: N })) + '</div>' + g +
+      '<div class="row" style="gap:12px;flex-wrap:wrap">' + key('#2F7D4A', 'mov_in', tot.inn) + key('#C27A12', 'mov_out', tot.out) + key('#4A78A8', 'mov_tr', tot.tr) + '</div>' + tbl + '</div>';
   }
 
   // Zhax 14-12-2026: registo das correcções de quantidade (quando, quem, silo, antes → depois, justificação)
@@ -884,7 +973,7 @@
     return h;
   }
   // Zhax 18-12-2026: silo com milho = cereal Milho e quantidade > 0 no registo deste telemóvel
-  function withMaize(s, ss) { return s && s.cereal === 'Milho' && ss && ss.kg > 0; }
+  function withMaize(s, ss) { return !!(s && s.cereal && s.grade && (s.cereal !== 'Milho' || s.colour) && ss && ss.kg > 0); }   // Zhax 18-12 (tarde): só silos com conteúdo atribuído (cereal, cor, grau) e quantidade
   // Zhax 18-12-2026: histórico em gráfico — por silo com milho, temperatura máxima (voltas e semanal) dos últimos 30 dias,
   // ponto na cor do nível; humidade semanal por baixo. Só o que foi registado (sem pontos inventados).
   function monCharts(all) {
@@ -1068,8 +1157,14 @@
         sInput('kg', t('corr_new_kg'), DEC) + sInput('reason', t('corr_reason') + ' *');
     }
     if (sh.kind === 'override') {
-      h += '<label>' + esc(t('corr_status')) + ' *<select name="status"><option value="">—</option><option value="HELD"' + (sv('status') === 'HELD' ? ' selected' : '') + '>' + esc(t('corr_hold')) + '</option><option value="CLEAR"' + (sv('status') === 'CLEAR' ? ' selected' : '') + '>' + esc(t('corr_clear')) + '</option></select></label>' +
-        sInput('reason', t('corr_reason') + ' *');
+      // Zhax 18-12-2026 (tarde): «Corrigir estado» também muda o tipo (cor) e o grau
+      const ox = siloById(sh.silo) || {};
+      const osel = function (name, opts, cur) { const v = sv(name, cur || ''); return '<select name="' + name + '"><option value="">—</option>' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (v === o[0] ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select>'; };
+      h += '<p class="small">' + esc(t('corr_now')) + ': <b>' + esc(siloDesig(ox)) + '</b></p>' +
+        '<label>' + esc(t('corr_status')) + '<select name="status"><option value="">—</option><option value="HELD"' + (sv('status') === 'HELD' ? ' selected' : '') + '>' + esc(t('corr_hold')) + '</option><option value="CLEAR"' + (sv('status') === 'CLEAR' ? ' selected' : '') + '>' + esc(t('corr_clear')) + '</option></select></label>' +
+        '<div class="grid2">' + (ox.cereal === 'Milho' ? '<label>' + esc(t('colour')) + osel('col', COLOURS.map(function (c) { return [c, c]; }), ox.colour) + '</label>' : '') +
+        '<label>' + esc(t('grade')) + osel('grade', SILO_GRADES.map(function (g) { return [g, gradeName(g)]; }), ox.grade) + '</label></div>' +
+        '<p class="small muted">' + esc(t('corr_snote')) + '</p>' + sInput('reason', t('corr_reason') + ' *');
     }
     if (sh.kind === 'event') {
       const ev = S.sev.find(function (e) { return e.id === sh.id; });
@@ -1301,10 +1396,20 @@
       return;
     }
     if (sh.kind === 'override') {
-      const st = sv('status'), reason = sv('reason').trim();
-      if (!st) { toast(t('need_status')); return; }
+      const st = sv('status'), reason = sv('reason').trim(), ox = siloById(sh.silo) || {};
+      const from = { cereal: ox.cereal || '', colour: ox.colour || '', grade: ox.grade || '' };
+      const to = { cereal: from.cereal, colour: from.cereal === 'Milho' ? sv('col', from.colour) : '', grade: sv('grade', from.grade) };
+      const reclass = to.colour !== from.colour || to.grade !== from.grade;
+      if (!st && !reclass) { toast(t('need_status')); return; }
+      if (reclass && (!to.grade || (to.cereal === 'Milho' && !to.colour))) { toast(t('corr_need_desig')); return; }
       if (!reason) { toast(t('need_reason')); return; }
-      finishSheet(DB.add('monitor', Object.assign({}, monBase, { kind: 'OVERRIDE', status: st, reason: reason, role: w.role })), who);   // v0.21.0: Supervisor ou acima, pelo PIN
+      const items = [];
+      if (st) items.push({ store: 'monitor', obj: Object.assign({}, monBase, { kind: 'OVERRIDE', status: st, reason: reason, role: w.role }) });   // v0.21.0: Supervisor ou acima, pelo PIN
+      if (reclass) {
+        items.push({ store: 'events', obj: Object.assign({}, base, { type: 'RECLASS', kg: null, from: from, to: to, bookKg: L.siloContents(sh.silo, S.events).kg, reason: reason, notes: reason, role: w.role }) });
+        ox.cereal = to.cereal; ox.colour = to.colour; ox.grade = to.grade;   // gravada com as Definições (finishSheet)
+      }
+      finishSheet(DB.addMany(items), who);
       return;
     }
     if (sh.kind === 'event') {
@@ -1802,7 +1907,7 @@
 
   // ---------------- eventos / events ----------------
   document.addEventListener('click', function (e) {
-    if (sessionOk()) touchSession();   // 5 min sem uso → fim da sessão
+    if (sessionOk()) touchSession();   // 10 min sem uso → fim da sessão
     const b = e.target.closest('[data-action]'); if (!b || b.disabled) return;
     const a = b.dataset.action;
     if (a === 'hm-login') { sessionLogin(); return; }
