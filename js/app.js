@@ -1437,7 +1437,7 @@
     const all = window.GrainBook.items({ lots: S.lots, events: S.events, mon: S.mon, maint: (window.__shiftUI && window.__shiftUI.recs ? window.__shiftUI.recs() : []) }, day, L.shiftOf);
     const counts = {}; all.forEach(function (x) { counts[x.cat] = (counts[x.cat] || 0) + 1; });
     const list = all.filter(function (x) { return !cat || x.cat === cat; }).slice().reverse();
-    return '<div class="card stack"><h2>' + esc(t('rec_title')) + ' · ' + esc(day) + '</h2><p class="small muted">' + esc(t('rec_note')) + '</p>' +
+    return '<div class="card stack"><h2>' + esc(t('rec_title')) + ' · ' + esc(day) + '</h2>' +
       '<div class="chips">' + [''].concat(window.GrainBook.CATS).filter(function (c) { return !c || counts[c]; }).map(function (c) {
         return '<button type="button" class="chip' + (cat === c ? ' on' : '') + '" data-action="reccat" data-cat="' + c + '">' + esc(c ? window.GrainBook.catName(c, I18n.lang) : t('rec_all')) + ' ' + (c ? counts[c] : all.length) + '</button>'; }).join('') + '</div></div>' +
       '<div class="card stack">' + (list.length ? list.map(function (x) { return '<div class="row small"><span class="mono">' + esc(L.nowTime(new Date(x.t))) + '</span><span class="grow">' + esc(window.GrainBook.text(x, I18n.lang, fmtKg)) + '</span><span class="muted">' + esc(window.GrainBook.catName(x.cat, I18n.lang)) + '</span></div>'; }).join('') : '<p class="small muted">' + esc(t('rec_none')) + '</p>') + '</div>' + exportView();
@@ -1695,6 +1695,7 @@
   function settingsView() {
     const s = S.settings;
     let h = '<form id="langform" class="card stack" novalidate><h2>' + esc(t('language')) + '</h2><select name="lang"><option value="pt" ' + (s.lang === 'pt' ? 'selected' : '') + '>Português</option><option value="en" ' + (s.lang === 'en' ? 'selected' : '') + '>English</option></select></form>';
+    if (!S.unlocked && sessSettings()) S.unlocked = true;   // Zhax 22-12-2026: sessão activa com direito às Definições → sem voltar a pedir o PIN
     h += pinSection();
     if (!S.unlocked) {
       h += '<form id="unlockform" class="card stack" novalidate><h2>🔒 ' + esc(t('protected')) + '</h2><p class="small muted">' + esc(t('protected_note')) + '</p>' + protSummary();
@@ -1712,12 +1713,7 @@
         }).join('') + '<button type="button" class="btn small" data-action="add-sup">+ ' + esc(t('add_supplier')) + '</button><button class="btn primary" type="submit">' + esc(t('save')) + '</button></div></form>';
       h += '<form id="protform" class="stack" novalidate>' + protEditor() + '</form>' + SU.jobsEditor() + warnCard() + backupCard();
     }
-    h += '<p class="small muted">' + esc(t('version_line')) + ' ' + esc(L.APP_VERSION) + ' · ' + esc(t('master_line')) + ' ' + esc(L.MASTER_VERSION) + '</p>';
-    h += '<p class="small muted" id="storage"></p><p class="small muted">' + esc(t('install_hint')) + '</p>';
-    setTimeout(function () {
-      const el = $('#storage');
-      if (el && navigator.storage && navigator.storage.persisted) navigator.storage.persisted().then(function (p) { el.textContent = p ? t('storage_ok') : t('storage_maybe'); });
-    }, 0);
+    h += '<p class="small muted">v' + esc(L.APP_VERSION) + '</p>';   // Zhax 22-12-2026: só o número da versão, sem notas
     return h;
   }
   // Zhax 14-12-2026: com PIN de Administrador definido, o quadro dos PIN só abre com esse PIN (nem os quatro de cima o vêem).
@@ -1725,8 +1721,9 @@
   // pela primeira vez pede o PIN do Chief Miller (como mudar um PIN já definido).
   function pinSection() {
     const rp = S.settings.rolePins || {};
+    if (rp.admin && !S.pinAdmin && sessSettings() && S.session.role === 'admin') S.pinAdmin = true;   // 22-12-2026: sessão do Administrador
     if (!rp.admin || S.pinAdmin) return rolePinCard();
-    return '<div class="card stack"><h2>🔒 ' + esc(t('pin_title')) + '</h2><p class="small muted">' + esc(t('pin_admin_only')) + '</p><div class="grid2b">' +
+    return '<div class="card stack"><h2>🔒 ' + esc(t('pin_title')) + '</h2><div class="grid2b">' +
       '<input id="pinAdminOpen" type="password" maxlength="4" autocomplete="off" aria-label="' + esc(t('pin_admin')) + '" placeholder="' + esc(t('pin_admin')) + '">' +
       '<button type="button" class="btn primary" data-action="pin-admin-open">' + esc(t('unlock')) + '</button></div></div>';
   }
@@ -1891,6 +1888,7 @@
   }
   // Zhax 18-12-2026: Definições só para o Administrador (enquanto não houver PIN de Administrador, abrem com os quatro de cima)
   function setScope() { return (S.settings.rolePins || {}).admin ? 'admin' : 'settings'; }
+  function sessSettings() { return sessionOk() && window.Roles.can(S.session.role, setScope()); }
   function unlockSubmit(form) {
     const pin = form.querySelector('[name=unlockpin]');
     gate(setScope(), pin ? pin.value : '').then(function (w) { if (w) { S.unlocked = true; render(); } });

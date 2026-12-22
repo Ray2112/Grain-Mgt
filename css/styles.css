@@ -119,3 +119,7 @@ nav button{padding:0 1px;min-height:52px}nav button span{white-space:normal;line
 @media(min-width:700px){.db-tiles{grid-template-columns:repeat(4,1fr)}}
 
 .pill.upd{border:0;font:inherit;cursor:pointer;background:#facc15;color:#14210f;font-weight:700;margin-left:6px}
+
+/* 22-12-2026: reclamação com vários motivos (caixas) */
+.fs-chips{display:flex;flex-wrap:wrap;gap:6px 14px}
+.fs-chips label.check{display:inline-flex;align-items:center;gap:6px;font-weight:normal}
