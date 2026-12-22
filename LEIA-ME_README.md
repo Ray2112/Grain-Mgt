@@ -1,4 +1,7 @@
-# FMO - Silo Cereais (antes Grain-Mgt) · v0.27.0
+# FMO - Silo Cereais (antes Grain-Mgt) · v0.28.0
+
+> **v0.28.0 (22-12-2026):** reclamações com vários motivos; Definições abrem sem PIN com a sessão de Início activa (função com direito); notas do rodapé removidas, só o número da versão; reclamações: «Corrigir» (Chief Miller e acima) e importação do Excel, como na Moagem de Milho.
+> *EN:* complaints take several reasons; Settings open without a PIN during an active Home session (allowed role); footer notes removed, only the version number; complaints: “Correct” (Chief Miller and above) and Excel import, as in Maize Mill.
 
 > **v0.27.0 — Definições só para o Administrador (até haver PIN de Administrador, abrem com PIN de topo). Botão «Actualizar» no topo: envia os registos, traz plano, temperaturas e estado das bins da Dropbox e carrega a versão nova.**
 >

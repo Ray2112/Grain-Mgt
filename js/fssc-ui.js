@@ -40,8 +40,8 @@ window.FsscUI = function (C) {
       histNone: 'Ainda não há meses fechados.', counts: 'C {c} · menor {mi} · maior {ma} · crítica {cr} · N/A {na}',
       w_month_open: 'FSSC: avaliação de {m} por fechar', w_action_overdue: 'FSSC: acção em atraso — {r} ({g}, prazo {d})', w_doc_review: 'FSSC: revisão em atraso — {c} {t}', w_month_critical: 'FSSC: {n} NC crítica(s) em {m}',
       reqDoc: 'exige documento', naHint: 'Pode ser N/A',
-      newComplaint: 'Nova reclamação de cliente', received: 'Recebida em', customer: 'Cliente', ref: 'Referência do cliente / contacto', product: 'Produto', lot: 'Lote nº',
-      reason: 'Motivo', description: 'Descrição da reclamação', foodSafety: 'Afecta a segurança alimentar', remedy: 'Correcção (remédio ao cliente)', further: 'Acção adicional (investigação, causa)',
+      editReason: 'Motivo da correcção', editWho: 'Só Chief Miller, Head Miller, Production Manager ou Administrador gravam a correcção.', ccImported: 'Importado de {f}: confira os campos antes de gravar.', ccImport: 'Importar formulário (Excel)', ccImportNote: 'Formulário RO.SGQI.045.01 (Reclamação de Cliente, .xlsx): os dados passam para o formulário da app; confere-se e grava-se.', ccImportFail: 'Não foi possível ler o formulário de reclamação.', editIt: 'Corrigir', editedN: 'Corrigida {n} vez(es)', noChange: 'Nada mudou.', xDesvio: 'Tipo de desvio', xLocal: 'Local da reclamação', xPlano: 'Plano de carga', xEntrega: 'Data de entrega', xGuia: 'Guia de remessa', xGuiaQty: 'Quantidade total da guia', xAff: 'Quantidade afectada', xLots: 'Lotes', xFilled: 'Preenchido por', newComplaint: 'Nova reclamação de cliente', received: 'Recebida em', customer: 'Cliente', ref: 'Referência do cliente / contacto', product: 'Produto', lot: 'Lote nº',
+      reason: 'Motivo', reasonsMany: 'Motivos (um ou mais)', description: 'Descrição da reclamação', foodSafety: 'Afecta a segurança alimentar', remedy: 'Correcção (remédio ao cliente)', further: 'Acção adicional (investigação, causa)',
       prevention: 'Prevenção da repetição', verification: 'Verificação da eficácia', followUp: 'Seguimento', closeIt: 'Fechar a reclamação', c_open: 'Aberta', c_closed: 'Fechada',
       daysOpen: '{n} dia(s)', fOpen: 'Abertas', fAll: 'Todas', fsChip: 'Segurança alimentar', voidIt: 'Anular registo', voidReason: 'Motivo da anulação', closedOn: 'Fechada em', recBy: 'Registada por',
       cr_foreign: 'Corpo estranho', cr_infestation: 'Infestação / insectos', cr_quality: 'Qualidade (cor, granulometria)', cr_moisture: 'Humidade / bolor', cr_weight: 'Peso / quantidade',
@@ -76,8 +76,8 @@ window.FsscUI = function (C) {
       histNone: 'No closed months yet.', counts: 'C {c} · minor {mi} · major {ma} · critical {cr} · N/A {na}',
       w_month_open: 'FSSC: {m} check not closed', w_action_overdue: 'FSSC: action overdue — {r} ({g}, due {d})', w_doc_review: 'FSSC: review overdue — {c} {t}', w_month_critical: 'FSSC: {n} critical NC(s) in {m}',
       reqDoc: 'needs a document', naHint: 'May be N/A',
-      newComplaint: 'New customer complaint', received: 'Received on', customer: 'Customer', ref: 'Customer reference / contact', product: 'Product', lot: 'Lot no.',
-      reason: 'Reason', description: 'Complaint description', foodSafety: 'Affects food safety', remedy: 'Remedy (to the customer)', further: 'Further action (investigation, cause)',
+      editReason: 'Reason for the correction', editWho: 'Only the Chief Miller, Head Miller, Production Manager or Administrator can save the correction.', ccImported: 'Imported from {f}: check the fields before saving.', ccImport: 'Import form (Excel)', ccImportNote: 'Form RO.SGQI.045.01 (Customer Complaint, .xlsx): the data goes into the app form; check it and save.', ccImportFail: 'Could not read the complaint form.', editIt: 'Correct', editedN: 'Corrected {n} time(s)', noChange: 'Nothing changed.', xDesvio: 'Deviation type', xLocal: 'Complaint channel', xPlano: 'Load plan', xEntrega: 'Delivery date', xGuia: 'Delivery note', xGuiaQty: 'Delivery note total quantity', xAff: 'Quantity affected', xLots: 'Lots', xFilled: 'Filled in by', newComplaint: 'New customer complaint', received: 'Received on', customer: 'Customer', ref: 'Customer reference / contact', product: 'Product', lot: 'Lot no.',
+      reason: 'Reason', reasonsMany: 'Reasons (one or more)', description: 'Complaint description', foodSafety: 'Affects food safety', remedy: 'Remedy (to the customer)', further: 'Further action (investigation, cause)',
       prevention: 'Prevention of recurrence', verification: 'Verification of effectiveness', followUp: 'Follow-up', closeIt: 'Close the complaint', c_open: 'Open', c_closed: 'Closed',
       daysOpen: '{n} day(s)', fOpen: 'Open', fAll: 'All', fsChip: 'Food safety', voidIt: 'Void record', voidReason: 'Reason for voiding', closedOn: 'Closed on', recBy: 'Recorded by',
       cr_foreign: 'Foreign body', cr_infestation: 'Infestation / insects', cr_quality: 'Quality (colour, particle size)', cr_moisture: 'Moisture / mould', cr_weight: 'Weight / quantity',
@@ -308,24 +308,26 @@ window.FsscUI = function (C) {
   function vComplaints() {
     const L = F.complaints(st.entries, today()), f = st.form;
     const lots = Array.from(new Set((C.lots ? C.lots() : []).concat(L.map(x => x.complaint.lot)).filter(Boolean))).sort();
-    const prods = Array.from(new Set((C.products ? C.products() : []).concat(L.map(x => x.complaint.product)).filter(Boolean)));
+    const prods = Array.from(new Set((C.products ? C.products() : []).filter(Boolean)));   // 22-12-2026: só a lista única (ex.: «Fuba Amarela 2»)
     const nf_ = f && f.kind === 'complaint' ? f : null;
     const form = nf_ ? `<div class="fs-box"><div class="grid2">${fld(t('received'), inp('received', nf_.received, 'type="date"'), 1)}${C.customers ? fld(t('custType'), `<select data-ff="custSel"><option value="">—</option>${C.customers.map(x => opt(x.id, nf_.custSel, x.label)).join('')}${opt('EXT', nf_.custSel, t('extOpt'))}</select>`, 1) : fld(t('customer'), inp('customer', nf_.customer), 1)}
         ${C.customers && nf_.custSel === 'EXT' ? fld(t('extName'), inp('customer', nf_.customer), 1) : ''}
         ${fld(t('product'), inp('product', nf_.product, 'list="fsProds"'), 1)}${fld(t('lot'), inp('lot', nf_.lot, 'list="fsLots"'), 1)}
-        ${fld(t('reason'), `<select data-ff="reason"><option value="">—</option>${F.COMPLAINT_REASONS.map(r => opt(r, nf_.reason, t('cr_' + r))).join('')}</select>`, 1)}${fld(t('ref'), inp('ref', nf_.ref))}</div>
+        ${fld(t('reasonsMany'), `<div class="fs-chips">${F.COMPLAINT_REASONS.map(r => `<label class="check"><input type="checkbox" data-frs="${r}" ${F.reasonsOf(nf_).indexOf(r) >= 0 ? 'checked' : ''}> ${esc(t('cr_' + r))}</label>`).join(' ')}</div>`, 1)}${fld(t('ref'), inp('ref', nf_.ref))}</div>
         ${fld(t('description'), area('description', nf_.description), 1)}
         <label class="fs-chk"><input type="checkbox" data-ff="foodSafety" ${nf_.foodSafety ? 'checked' : ''}> ${esc(t('foodSafety'))}</label>
-        <div class="grid2">${ownerF(nf_)}${fld(t('due'), inp('due', nf_.due, 'type="date"'), 1)}</div>${byF(nf_)}
+        <div class="grid2">${ownerF(nf_)}${fld(t('due'), inp('due', nf_.due, 'type="date"'), 1)}</div>
+        ${nf_.editUid ? fld(t('editReason'), area('editReason', nf_.editReason), 1) + `<p class="fs-sub">${esc(t('editWho'))}</p>` : ''}${nf_.imported ? `<p class="fs-sub">${esc(t('ccImported', { f: nf_.imported }))}</p>` : ''}${byF(nf_)}
         <datalist id="fsLots">${lots.map(x => `<option value="${esc(x)}">`).join('')}</datalist><datalist id="fsProds">${prods.map(x => `<option value="${esc(x)}">`).join('')}</datalist>
-        <div class="row"><button type="button" class="btn primary" data-fact="ccsave">${esc(t('save'))}</button><button type="button" class="btn" data-fact="cancel">${esc(t('cancel'))}</button></div></div>`
-      : (st.form ? '' : `<button type="button" class="btn primary" data-fact="ccnew">＋ ${esc(t('newComplaint'))}</button>`);
+        <div class="row"><button type="button" class="btn primary" data-fact="${nf_.editUid ? 'cceditsave' : 'ccsave'}">${esc(t('save'))}</button><button type="button" class="btn" data-fact="cancel">${esc(t('cancel'))}</button></div></div>`
+      : (st.form ? '' : `<div class="row"><button type="button" class="btn primary" data-fact="ccnew">＋ ${esc(t('newComplaint'))}</button>
+        <label class="btn">📄 ${esc(t('ccImport'))}<input type="file" id="ccFile" accept=".xlsx,.xls" hidden></label></div><p class="fs-sub">${esc(t('ccImportNote'))}</p>`);
     const show = st.ccFilter === 'all' ? L : L.filter(x => x.open);
     const item = x => {
       const c = x.complaint, up = f && f.kind === 'complaintUpd' && f.complaintUid === x.uid, vd = f && f.kind === 'ccvoid' && f.uid === x.uid;
       return `<div class="fs-item ${x.open && (x.overdue || c.foodSafety) ? 'fs-late' : ''}"><div><b>${esc(x.id)}</b> · ${esc(c.customer)}${c.customerType ? ` <span class="fs-c">${esc(t('ct_' + c.customerType))}</span>` : ''} <span class="fs-c ${x.open ? 'fs-warn' : 'fs-ok'}">${esc(t(x.open ? 'c_open' : 'c_closed'))}</span>
           ${c.foodSafety ? `<span class="fs-c fs-bad">${esc(t('fsChip'))}</span>` : ''}${x.overdue ? `<span class="fs-c fs-bad">${esc(t('overdue'))}</span>` : ''}</div>
-        <div class="fs-sub">${esc(t('received'))} ${esc(ddmm(c.received))} · ${esc(c.product)} · ${esc(t('lot'))} <b>${esc(c.lot)}</b> · ${esc(t('cr_' + (F.COMPLAINT_REASONS.indexOf(c.reason) >= 0 ? c.reason : 'other')))}${c.ref ? ' · ' + esc(c.ref) : ''} · ${esc(t('daysOpen', { n: x.daysOpen }))}</div>
+        <div class="fs-sub">${esc(t('received'))} ${esc(ddmm(c.received))} · ${esc(c.product)} · ${esc(t('lot'))} <b>${esc(c.lot)}</b> · ${esc(F.reasonsOf(c).map(r => t('cr_' + (F.COMPLAINT_REASONS.indexOf(r) >= 0 ? r : 'other'))).join(', ') || '—')}${c.ref ? ' · ' + esc(c.ref) : ''} · ${esc(t('daysOpen', { n: x.daysOpen }))}</div>
         <div>${esc(c.description)}</div>
         <div class="fs-sub">${esc(t('owner'))}: ${esc(c.owner)} · ${esc(t('due'))} ${esc(ddmm(c.due))} · ${esc(t('recBy'))} ${esc(c.by)}</div>
         <div class="fs-cc"><div><b>${esc(t('remedy'))}</b><span>${esc(x.remedy || '—')}</span></div><div><b>${esc(t('further'))}</b><span>${esc(x.further || '—')}</span></div>
@@ -334,7 +336,8 @@ window.FsscUI = function (C) {
             <label class="fs-chk"><input type="checkbox" data-ff="close" ${f.close ? 'checked' : ''}> ${esc(t('closeIt'))}</label>${f.close ? fld(t('verification'), area('verification', f.verification), 1) : ''}
             ${byF(f, 'by')}<div class="row"><button type="button" class="btn primary" data-fact="ccupsave">${esc(t('save'))}</button><button type="button" class="btn" data-fact="cancel">${esc(t('cancel'))}</button></div></div>` : ''}
         ${vd ? `<div class="fs-box">${fld(t('voidReason'), area('reason', f.reason), 1)}${byF(f, 'name')}<div class="row"><button type="button" class="btn primary" data-fact="ccvoidsave">${esc(t('save'))}</button><button type="button" class="btn" data-fact="cancel">${esc(t('cancel'))}</button></div></div>` : ''}
-        ${st.form ? '' : `<div class="row">${x.open ? `<button type="button" class="btn small primary" data-fact="ccup" data-v="${esc(x.uid)}">${esc(t('followUp'))}</button>` : ''}<button type="button" class="btn small" data-fact="ccvoid" data-v="${esc(x.uid)}">${esc(t('voidIt'))}</button></div>`}</div>`;
+        ${st.form ? '' : `<div class="row">${x.open ? `<button type="button" class="btn small primary" data-fact="ccup" data-v="${esc(x.uid)}">${esc(t('followUp'))}</button>` : ''}<button type="button" class="btn small" data-fact="ccedit" data-v="${esc(x.uid)}">${esc(t('editIt'))}</button><button type="button" class="btn small" data-fact="ccvoid" data-v="${esc(x.uid)}">${esc(t('voidIt'))}</button></div>`}
+        ${x.edits && x.edits.length ? `<details class="fs-sub"><summary>${esc(t('editedN', { n: x.edits.length }))}</summary>${x.edits.map(e => `<div>${esc(ddmm(e.date))} ${esc(e.time || '')} · ${esc(e.by)} · ${esc(e.editReason || '')}</div>`).join('')}</details>` : ''}</div>`;
     };
     const mo = today().slice(0, 7), op = L.filter(x => x.open);
     return headCard(t('t_complaints'), [[op.length, t('kOpen')], [op.filter(x => x.overdue).length, t('kOverdue'), op.some(x => x.overdue) ? 'fs-bad' : ''], [op.filter(x => x.complaint.foodSafety).length, t('kFs'), op.some(x => x.complaint.foodSafety) ? 'fs-bad' : ''],
@@ -354,8 +357,61 @@ window.FsscUI = function (C) {
     const o = Object.assign({}, f, { customer, customerType });
     if (errs(F.validateComplaint(o))) return;
     await save({ kind: 'complaint', received: f.received, customer, customerType, customerId: C.customers && f.custSel !== 'EXT' ? f.custSel : null, ref: f.ref.trim(), product: f.product.trim(), lot: f.lot.trim().toUpperCase(),
-      reason: f.reason, description: f.description.trim(), foodSafety: !!f.foodSafety, owner: f.owner.trim(), due: f.due, by: f.by.trim() });
+      reason: F.reasonsOf(f)[0] || '', reasons: F.reasonsOf(f), description: f.description.trim(), foodSafety: !!f.foodSafety, owner: f.owner.trim(), due: f.due, by: f.by.trim() });
   }
+  // Zhax 18-12-2026: só Chief Miller, Head Miller, Production Manager ou Administrador corrigem uma reclamação gravada
+  const EDIT_ROLES = ['admin', 'pm', 'head', 'chief'];
+  async function ccEditSave() {
+    const f = st.form, x = F.complaints(st.entries, today()).find(y => y.uid === f.editUid);
+    if (C.who) { const w = await C.who(f.whopin !== undefined ? f.whopin : f.pin, EDIT_ROLES); if (w.err) return C.toast(w.err); f.by = w.title; }
+    let customer = String(f.customer || '').trim(), customerType = null, customerId = null;
+    if (C.customers) { const ic = C.customers.find(y => y.id === f.custSel); if (ic) { customer = ic.label; customerType = 'internal'; customerId = ic.id; } else if (f.custSel === 'EXT') customerType = 'external'; else customer = ''; }
+    const o = { received: f.received, customer, customerType, customerId, ref: String(f.ref || '').trim(), product: String(f.product || '').trim(), lot: String(f.lot || '').trim().toUpperCase(), reason: F.reasonsOf(f)[0] || '', reasons: F.reasonsOf(f),
+      description: String(f.description || '').trim(), foodSafety: !!f.foodSafety, owner: String(f.owner || '').trim(), due: f.due, editReason: String(f.editReason || '').trim(), by: String(f.by || '').trim() };
+    if (errs(F.validateComplaintEdit(o, x && x.complaint))) return;
+    const same = (a, b) => Array.isArray(a) || Array.isArray(b) ? JSON.stringify(a || []) === JSON.stringify(b || []) : a === b;
+    const ch = {}; F.EDIT_FIELDS.forEach(k => { if (!same(o[k], x.complaint[k]) && !(o[k] === null && x.complaint[k] === undefined)) ch[k] = o[k]; });
+    if (!Object.keys(ch).length) return C.toast(t('noChange'));
+    await save(Object.assign({ kind: 'complaintEdit', complaintUid: x.uid, complaintId: x.id, editReason: o.editReason, by: o.by }, ch));
+  }
+  // Zhax 18-12-2026: importar o formulário RO.SGQI.045.01 (Reclamação de Cliente, Excel) para o formulário da app; confere-se e grava-se
+  const DESVIO = { 'corpos estranhos': 'foreign', 'infestacao': 'infestation', 'embalagem danificada': 'packaging', 'peso liquido': 'weight', 'organolepticos': 'taste',
+    'qualidade do produto': 'quality', 'especificacao': 'quality', 'fisico quimicos': 'quality', 'falta de informacoes': 'labelling', 'rastreabilidade': 'labelling' };
+  const fold = x => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+  // Zhax 22-12-2026: vários tipos de desvio na mesma célula (separados por , ; / ou «e») → vários motivos
+  const desvioReasons = d => { const r = String(d || '').split(/\s*(?:[,;\/\n]|\se\s)\s*/).map(fold).filter(Boolean).map(x => DESVIO[x] || 'other'); return r.filter((x, i) => r.indexOf(x) === i); };
+  function parseComplaintSheet(rows) {
+    const cell = (r, c) => (rows[r] || [])[c];
+    const val = v => v instanceof Date ? v.toISOString().slice(0, 10) : String(v === undefined || v === null ? '' : v).trim();
+    const right = (r, c) => { for (let j = c + 1; j < (rows[r] || []).length; j++) { const v = val(cell(r, j)); if (v) return { v, raw: cell(r, j) }; } return { v: '', raw: null }; };
+    const find = re => { const out = []; rows.forEach((row, r) => (row || []).forEach((v, c) => { if (typeof v === 'string' && re.test(fold(v))) out.push([r, c]); })); return out; };
+    const one = re => { const h = find(re)[0]; return h ? right(h[0], h[1]) : { v: '', raw: null }; };
+    const day = x => x.raw instanceof Date ? x.raw.toISOString().slice(0, 10) : (/^(\d{2})\/(\d{2})\/(\d{4})$/.exec(x.v) || []).slice(1).reverse().join('-') || '';
+    const descH = find(/^descricao da reclamacao/)[0];
+    let desc = '';
+    if (descH) for (let r = descH[0] + 1; r < descH[0] + 6; r++) { const v = val(cell(r, descH[1])); if (v) { desc = v; break; } }
+    const lots = find(/^lote$/).map(([r, c]) => right(r, c).v).filter(v => v && !/^quantidade/i.test(fold(v)));
+    const aff = find(/^quantidade afetada/).map(([r, c]) => right(r, c).v).filter(Boolean);
+    const desvio = one(/^tipo de desvio/).v, by = [one(/^funcao$/).v, one(/^nome$/).v].filter(Boolean).join(' · ');
+    const extra = [[t('xDesvio'), desvio], [t('xLocal'), one(/^local da reclamacao/).v], [t('xPlano'), one(/^plano de carga/).v], [t('xEntrega'), one(/^data entrega/).v],
+      [t('xGuia'), one(/^guia de remessa/).v], [t('xGuiaQty'), one(/^quantidade total guia/).v], [t('xAff'), aff.join('; ')], [t('xLots'), lots.join(', ')], [t('xFilled'), by]].filter(x => x[1]);
+    return { customer: one(/^nome do cliente/).v, ref: one(/^n.? ?da reclamacao/).v, product: one(/^produto$/).v, received: day(one(/^data da reclamacao/)),
+      lot: lots.join(', '), reasons: desvioReasons(desvio), reason: desvioReasons(desvio)[0] || '', description: [desc.replace(/\s+$/, '')].concat(extra.map(x => x[0] + ': ' + x[1])).filter(Boolean).join('\n') };
+  }
+  async function ccImport(file) {
+    if (!window.XLSX) return C.toast(t('ccImportFail'));
+    try {
+      const wb = window.XLSX.read(new Uint8Array(await file.arrayBuffer()), { type: 'array', cellDates: true });
+      const ws = wb.Sheets[wb.SheetNames[0]], rows = window.XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: '' });
+      const x = parseComplaintSheet(rows);
+      if (!x.customer && !x.product) return C.toast(t('ccImportFail'));
+      const d = x.received || today();
+      st.form = { kind: 'complaint', received: d, custSel: C.customers ? 'EXT' : '', customer: x.customer, ref: x.ref, product: x.product, lot: x.lot, reason: x.reason, reasons: x.reasons, description: x.description,
+        foodSafety: false, owner: op(), due: new Date(Date.parse(d) + 7 * 86400000).toISOString().slice(0, 10), by: op(), imported: file.name };
+      keep(); window.scrollTo(0, 0);
+    } catch (e) { C.toast(t('ccImportFail')); }
+  }
+  document.addEventListener('change', e => { if (e.target && e.target.id === 'ccFile' && e.target.files && e.target.files[0]) { ccImport(e.target.files[0]); e.target.value = ''; } });
   async function ccUpSave() {
     const f = st.form, x = F.complaints(st.entries, today()).find(y => y.uid === f.complaintUid);
     const o = { remedy: f.remedy, further: f.further, prevention: f.prevention, status: f.close ? 'closed' : undefined, verification: f.verification, by: f.by };
@@ -443,10 +499,14 @@ window.FsscUI = function (C) {
     if (a === 'docver') { const d = F.docs(st.entries, today()).find(x => x.code === v); if (d) { const o = d.doc; st.form = { kind: 'doc', code: d.code, title: o.title, version: '', status: 'approved', owner: o.owner || '', approvedOn: today(), reviewMonths: String(o.reviewMonths || 12), location: o.location || '', reqIds: (o.reqIds || []).slice(), by: op() }; keep(); } return; }
     if (a === 'docsave') return docSave();
     if (a === 'done') { st.form = { kind: 'actionDone', gradeUid: v, note: '', by: op() }; keep(); return; }
-    if (a === 'ccnew') { const d = today(); st.form = { kind: 'complaint', received: d, custSel: '', customer: '', ref: '', product: '', lot: '', reason: '', description: '', foodSafety: false, owner: op(), due: new Date(Date.parse(d) + 7 * 86400000).toISOString().slice(0, 10), by: op() }; keep(); return; }   // prazo por defeito: 7 dias (proposta FMIP)
+    if (a === 'ccnew') { const d = today(); st.form = { kind: 'complaint', received: d, custSel: '', customer: '', ref: '', product: '', lot: '', reason: '', reasons: [], description: '', foodSafety: false, owner: op(), due: new Date(Date.parse(d) + 7 * 86400000).toISOString().slice(0, 10), by: op() }; keep(); return; }   // prazo por defeito: 7 dias (proposta FMIP)
     if (a === 'ccsave') return ccSave();
     if (a === 'ccup') { st.form = { kind: 'complaintUpd', complaintUid: v, remedy: '', further: '', prevention: '', close: false, verification: '', by: op() }; keep(); return; }
     if (a === 'ccupsave') return ccUpSave();
+    if (a === 'ccedit') { const x = F.complaints(st.entries, today()).find(y => y.uid === v); if (!x) return; const c = x.complaint;
+      st.form = { kind: 'complaint', editUid: v, received: c.received || '', custSel: C.customers ? (c.customerId || (c.customerType === 'external' ? 'EXT' : '')) : '', customer: c.customer || '', ref: c.ref || '', product: c.product || '', lot: c.lot || '',
+        reason: c.reason || '', reasons: F.reasonsOf(c), description: c.description || '', foodSafety: !!c.foodSafety, owner: c.owner || '', due: c.due || '', editReason: '', by: op() }; keep(); window.scrollTo(0, 0); return; }
+    if (a === 'cceditsave') return ccEditSave();
     if (a === 'ccfilter') { st.ccFilter = v; keep(); return; }
     if (a === 'ccvoid') { st.form = { kind: 'ccvoid', uid: v, reason: '', by: op() }; keep(); return; }
     if (a === 'ccvoidsave') { const f = st.form; if (!String(f.reason).trim() || !String(f.by).trim()) return C.toast(t('fill') + ': ' + t('voidReason') + ', ' + t('name')); return save({ kind: 'void', voids: f.uid, reason: f.reason.trim(), by: f.by.trim() }); }
@@ -459,6 +519,8 @@ window.FsscUI = function (C) {
   document.addEventListener('change', e => {
     const el = e.target;
     if (el.dataset && el.dataset.ff !== undefined && st.form) { st.form[el.dataset.ff] = el.type === 'checkbox' ? el.checked : el.value; if (el.tagName === 'SELECT' || el.dataset.ff === 'close') keep(); return; }
+    if (el.dataset && el.dataset.frs && st.form) { const r = F.reasonsOf(st.form).slice(), i = r.indexOf(el.dataset.frs); if (el.checked && i < 0) r.push(el.dataset.frs); if (!el.checked && i >= 0) r.splice(i, 1);
+      st.form.reasons = r; st.form.reason = st.form.reasons[0] || ''; return; }
     if (el.dataset && el.dataset.fpick && st.form && st.form.acts) { const id = el.dataset.fpick, i = st.form.acts.indexOf(id); if (el.checked && i < 0) st.form.acts.push(id); if (!el.checked && i >= 0) st.form.acts.splice(i, 1); return; }
     if (el.dataset && el.dataset.freq && st.form && st.form.reqIds) { const id = el.dataset.freq, i = st.form.reqIds.indexOf(id); if (el.checked && i < 0) st.form.reqIds.push(id); if (!el.checked && i >= 0) st.form.reqIds.splice(i, 1); return; }
     if (el.id === 'fsMonth' && /^\d{4}-\d{2}$/.test(el.value)) { st.month = el.value; st.form = null; keep(); }

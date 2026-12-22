@@ -150,6 +150,8 @@
   // ---------- reclamações de clientes ----------
   // ID legível e único entre telemóveis: RC-AAMMDD-XXXX (data de recepção + início do uid)
   const complaintId = c => 'RC-' + String(c.received || '').replace(/-/g, '').slice(2) + '-' + String(c.uid || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 4).toUpperCase();
+  // Zhax 22-12-2026: uma reclamação pode ter vários motivos. `reasons` = lista; `reason` = o primeiro (registos antigos e relatórios)
+  const reasonsOf = c => { const r = c && Array.isArray(c.reasons) && c.reasons.length ? c.reasons : c && c.reason ? [c.reason] : []; return r.filter((x, i) => r.indexOf(x) === i); };
   function validateComplaint(o) {
     const e = [];
     if (!DAY_RE.test(o.received || '')) e.push('received');
@@ -157,7 +159,8 @@
     if (o.customerType !== undefined && o.customerType !== null && CUSTOMER_TYPES.indexOf(o.customerType) < 0) e.push('customerType');
     if (!txt(o.product)) e.push('product');
     if (!txt(o.lot)) e.push('lot');
-    if (COMPLAINT_REASONS.indexOf(o.reason) < 0) e.push('reason');
+    const rs = reasonsOf(o);
+    if (!rs.length || rs.some(r => COMPLAINT_REASONS.indexOf(r) < 0)) e.push('reason');
     if (!txt(o.description)) e.push('description');
     if (!txt(o.owner)) e.push('owner');
     if (!DAY_RE.test(o.due || '') || (DAY_RE.test(o.received || '') && o.due < o.received)) e.push('due');
@@ -165,7 +168,7 @@
     return e;
   }
   // Zhax 18-12-2026: correcção dos dados de uma reclamação já gravada (Chief Miller ou acima, com motivo)
-  const EDIT_FIELDS = ['received', 'customer', 'customerType', 'customerId', 'ref', 'product', 'lot', 'reason', 'description', 'foodSafety', 'owner', 'due'];
+  const EDIT_FIELDS = ['received', 'customer', 'customerType', 'customerId', 'ref', 'product', 'lot', 'reason', 'reasons', 'description', 'foodSafety', 'owner', 'due'];
   function validateComplaintEdit(o, c) {
     const e = c ? validateComplaint(Object.assign({}, c, o, { by: o.by })) : ['complaint'];
     if (!txt(o.editReason)) e.push('editReason');
@@ -191,7 +194,8 @@
     const ups = E.filter(e => e.kind === 'complaintUpd'), eds = E.filter(e => e.kind === 'complaintEdit').sort((a, b) => (a.t || 0) - (b.t || 0));
     return E.filter(e => e.kind === 'complaint').map(c0 => {
       const edits = eds.filter(x => x.complaintUid === c0.uid), c = Object.assign({}, c0);
-      edits.forEach(x => EDIT_FIELDS.forEach(k => { if (x[k] !== undefined) c[k] = x[k]; }));
+      edits.forEach(x => { EDIT_FIELDS.forEach(k => { if (x[k] !== undefined) c[k] = x[k]; }); if (x.reason !== undefined && x.reasons === undefined) c.reasons = [x.reason]; });
+      c.reasons = reasonsOf(c); c.reason = c.reasons[0] || c.reason || null;
       const s = { remedy: '', further: '', prevention: '', status: 'open', verification: '', closedOn: null, closedBy: null };
       const mine = ups.filter(u => u.complaintUid === c.uid);
       mine.forEach(u => {
@@ -304,7 +308,7 @@
     return Math.round(a / b * 1000) / 10;
   }
 
-  const api = { ytd, monthPlan, oaDay, adequacy, validateTraining, validateAttendance, namesOf, trainings, trainingMonth, KINDS, GRADES, POINTS, CAP, DOC_STATUS, CLOSE_BY_DAY, COMPLAINT_REASONS, CUSTOMER_TYPES, monthOf, addMonths, addMonthsDay, effective, applicable,
+  const api = { ytd, monthPlan, oaDay, adequacy, validateTraining, validateAttendance, namesOf, trainings, trainingMonth, KINDS, GRADES, POINTS, CAP, DOC_STATUS, CLOSE_BY_DAY, COMPLAINT_REASONS, reasonsOf, CUSTOMER_TYPES, monthOf, addMonths, addMonthsDay, effective, applicable,
     validateGrade, validateDoc, docs, docCoverage, grades, score, bandOf, monthState, actions, complaintId, validateComplaint, validateComplaintUpd, validateComplaintEdit, EDIT_FIELDS, complaints, warnings };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Fssc = api;
 })(typeof window !== 'undefined' ? window : this);
