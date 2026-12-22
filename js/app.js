@@ -2224,7 +2224,8 @@
     operator: function () { return (S.settings && S.settings.operator) || ''; },
     // v0.21.0: só PIN (FSSC 1 e 2 e os quatro de cima); formação ligada, como na Moagem de Milho
     pin: function (pin) { return RP.who(pin, 'fssc').then(function (w) { return { ok: !w.err, msg: w.err || '' }; }); },
-    who: function (pin) { return sessWho(pin, 'fssc'); }, training: true, roleTitles: function () { return window.Roles.ALL.map(function (k) { return window.Roles.title(k, I18n.lang); }); },
+    // 22-12-2026: com `roles` (ex.: corrigir uma reclamação — Chief Miller e acima) só essas funções gravam
+    who: function (pin, roles) { return sessWho(pin, 'fssc').then(function (w) { return w.err || !roles || roles.indexOf(w.role) >= 0 ? w : { err: window.Roles.tx(I18n.lang, 'noRight', { r: window.Roles.title(w.role, I18n.lang) }) }; }); }, training: true, roleTitles: function () { return window.Roles.ALL.map(function (k) { return window.Roles.title(k, I18n.lang); }); },
     // Reclamações (Zhax, 28-10-2026): cliente interno — FMO (moagem) ou FRA (fábrica de rações) — ou externo (outras moagens)
     complaints: true,
     customers: [{ id: 'FMO', label: 'FMO — Moagem' }, { id: 'FRA', label: 'FRA — Fábrica de rações' }],
