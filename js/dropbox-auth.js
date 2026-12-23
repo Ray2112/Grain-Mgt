@@ -55,7 +55,11 @@
   function isUsable(sess, now) {
     return !!(sess && sess.accessToken && sess.expiresAt - SKEW_MS > now);
   }
-  const api = { randomToken, challengeOf, buildAuthorizeUrl, buildTokenRequest, buildRefreshRequest, parseTokenResponse, isUsable, SKEW_MS };
+  // Ligação recusada pelo Dropbox (retirada em «Connected apps» ou token inválido): só aqui é preciso voltar a ligar.
+  // Falha de rede ou erro do servidor não conta: a app tenta de novo sozinha.
+  function isRefused(status, json) { return (status === 400 || status === 401) && !!json && json.error === 'invalid_grant'; }
+  const linked = sess => !!(sess && sess.refreshToken && !sess.refused);
+  const api = { isRefused, linked, randomToken, challengeOf, buildAuthorizeUrl, buildTokenRequest, buildRefreshRequest, parseTokenResponse, isUsable, SKEW_MS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.DropboxAuth = api;
 })(typeof window !== 'undefined' ? window : this);

@@ -97,6 +97,17 @@
         });
       });
     },
+    // cópia semanal confirmada: apaga só os registos que ainda estão exactamente como na cópia (sem aviso de gravação: não é o operador a gravar)
+    clearCopied: function (list) {
+      if (!list.length) return Promise.resolve(0);
+      return open().then(function (db) {
+        return new Promise(function (resolve, reject) {
+          const t = db.transaction(Array.from(new Set(list.map(function (x) { return x.store; }))), 'readwrite'); let n = 0;
+          list.forEach(function (x) { const s = t.objectStore(x.store), g = s.get(x.key); g.onsuccess = function () { if (g.result && JSON.stringify(g.result) === x.json) { s.delete(x.key); n++; } }; });
+          t.oncomplete = function () { resolve(n); }; t.onerror = t.onabort = function () { reject(t.error); };
+        });
+      });
+    },
     persist: function () {
       if (navigator.storage && navigator.storage.persist) return navigator.storage.persist();
       return Promise.resolve(false);

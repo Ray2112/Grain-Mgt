@@ -209,7 +209,7 @@
       : '<label>' + esc(t('hm_role')) + ' *<select id="hm_grp"><option value="">—</option>' + Object.keys(ROLE_GROUPS).map(function (g) { return '<option value="' + g + '">' + esc(t('hmg_' + g)) + '</option>'; }).join('') + '</select></label>' +
         '<label>' + esc(t('pin')) + ' *<input id="hm_pin" type="password" maxlength="4" autocomplete="off"></label><button type="button" class="btn primary block" data-action="hm-login">' + esc(t('hm_login')) + '</button>' +
         (noPins() ? '<p class="small muted">' + esc(t('pin_first')) + '</p>' : '')) + '<p class="small muted">' + esc(t('hm_note')) + '</p></div>';
-    return h + dashCard() + weekCard();
+    return restoreCard() + h + dashCard() + weekCard();
   }
   // Zhax 18-12-2026 (tarde): painel na página inicial, próprio dos silos (stock, ocupação, estado do grão, entradas/saídas, lotes)
   function dashCard() {
@@ -731,10 +731,10 @@
 
   // ---------------- silos ----------------
   // Estado de armazenagem de um silo (SOP-OPS-002) / storage status of a silo
-  function siloSt(s) {
+  function siloSt(s, recs) {
     const c = L.siloContents(s.id, S.events);
     const byId = {}; S.lots.forEach(function (l) { byId[l.id] = l; });
-    return Object.assign(L.siloStatus({ siloId: s.id, recs: S.mon, sevents: S.sev.filter(function (e) { return e.silo === s.id; }),
+    return Object.assign(L.siloStatus({ siloId: s.id, recs: recs || S.mon, sevents: S.sev.filter(function (e) { return e.silo === s.id; }),
       lots: c.lots.map(function (id) { return byId[id]; }).filter(Boolean), emptyStamp: c.lastEmpty ? L.recStamp(c.lastEmpty) : null,
       st: S.settings.st, now: { date: L.today(), time: L.nowTime() }, kg: c.kg }), { kg: c.kg, lots: c.lots });
   }
@@ -1448,7 +1448,7 @@
   }
   function prodReport() {
     const x = repData(), r = x.r, kpi = function (v, l) { return '<div class="kpi"><div class="big2">' + v + '</div><div class="small muted">' + esc(l) + '</div></div>'; };
-    return '<div class="card stack"><h2>' + esc(t('rp_title')) + '</h2><div class="grid2"><label>' + esc(t('rec_day')) + '<input type="date" id="repday" value="' + esc(x.day) + '"></label>' +
+    return '<div class="card stack"><h2>' + esc(t('rp_title')) + '</h2>' + goneNote(x.day) + '<div class="grid2"><label>' + esc(t('rec_day')) + '<input type="date" id="repday" value="' + esc(x.day) + '"></label>' +
       '<label>' + esc(t('rp_shift')) + '<select id="repwin"><option value="">' + esc(t('rp_whole')) + '</option><option value="D"' + (x.win === 'D' ? ' selected' : '') + '>' + esc(t('rp_D')) + '</option><option value="N"' + (x.win === 'N' ? ' selected' : '') + '>' + esc(t('rp_N')) + '</option></select></label></div>' +
       '<div class="grid2">' + kpi(r.intake.trucks + ' · ' + fmtKg(r.intake.kg), t('rp_intake')) + kpi(r.discharge.n + ' · ' + fmtKg(r.discharge.kg), t('rp_out')) +
         kpi(r.transfer.n + ' · ' + fmtKg(r.transfer.kg), t('rp_tr')) + kpi(r.stops.n + ' · ' + r.stops.min + ' min', t('rp_stops')) + '</div>' +
@@ -1465,7 +1465,7 @@
     const k = S.sub.report;
     if (k === 'prod') return prodReport() + week7('prod') + recordsView() + exportView();
     const day = S.repDay || L.shiftOf(L.today(), L.nowTime()).date, win = S.repWin || '';
-    const head = '<div class="card stack"><h2>' + esc(t('rp_title')) + ' · ' + esc(t('sb_report_' + k)) + '</h2><div class="grid2"><label>' + esc(t('rec_day')) + '<input type="date" id="repday" value="' + esc(day) + '"></label>' +
+    const head = '<div class="card stack"><h2>' + esc(t('rp_title')) + ' · ' + esc(t('sb_report_' + k)) + '</h2>' + goneNote(day) + '<div class="grid2"><label>' + esc(t('rec_day')) + '<input type="date" id="repday" value="' + esc(day) + '"></label>' +
       (k === 'fssc' ? '' : '<label>' + esc(t('rp_shift')) + '<select id="repwin"><option value="">' + esc(t('rp_whole')) + '</option><option value="D"' + (win === 'D' ? ' selected' : '') + '>' + esc(t('rp_D')) + '</option><option value="N"' + (win === 'N' ? ' selected' : '') + '>' + esc(t('rp_N')) + '</option></select></label>') + '</div></div>';
     // Zhax 23-12-2026: Excel também para CQ, Manutenção e FSSC, como na Moagem de Milho
     const xbtn = '<div class="card"><button type="button" class="btn primary block" data-action="sec-xlsx" data-k="' + k + '">' + esc(t('rp_xlsx')) + '</button></div>';
@@ -1713,19 +1713,43 @@
   }
 
   // ---------------- envio dos registos para o Dropbox (0.7.0) ----------------
+  // Zhax 23-12-2026: uma só ligação por telemóvel. «Ligar ao Dropbox» trata do envio e da leitura, uma a seguir à outra;
+  // depois de ligado não há nada a fazer todos os dias.
+  const DX_CHAIN = 'grain-mgt.dxChain';
+  function dxLinks() { return [window.RecSync, window.FeedSync].filter(function (x) { return x && x.configured(); }); }
+  function dxNext() {
+    const x = dxLinks().filter(function (y) { return !y.signedIn(); })[0];
+    try { if (x) sessionStorage.setItem(DX_CHAIN, '1'); else sessionStorage.removeItem(DX_CHAIN); } catch (e) { /* só uma ligação de cada vez */ }
+    return x ? x.signIn() : Promise.resolve();
+  }
+  // Depois do retorno do Dropbox: segue para a ligação que falta, ou pára se esta falhou ou foi cancelada
+  function dxAfter(r) {
+    let on = false; try { on = sessionStorage.getItem(DX_CHAIN) === '1'; sessionStorage.removeItem(DX_CHAIN); } catch (e) { /* */ }
+    if (on && r && r.ok) dxNext().catch(function (e) { toast(e.message); });
+  }
+  // Zhax 23-12-2026: telemóvel sem dados e com cópia no Dropbox → oferece trazê-la de volta (js/archive.js)
+  const arcOf = function () { return window.RecSync && window.RecSync.archive ? window.RecSync.archive() : null; };
+  function restoreCard() {
+    const a = arcOf(), o = a && a.offer(); if (!o) return '';
+    return '<div class="card stack"><h2>' + esc(t('ar_title')) + '</h2><p>' + esc(tf('ar_text', { d: lt(o.at), n: o.records })) + '</p><button type="button" class="btn primary block" data-action="ar-restore">' + esc(t('ar_restore')) +
+      '</button><button type="button" class="btn" data-action="ar-decline">' + esc(t('ar_decline')) + '</button></div>';
+  }
+  // Dia cujas leituras já passaram para o Dropbox: o ecrã avisa, para ninguém ler zeros como «sem registos»
+  function goneNote(day) { const a = arcOf(); return a && a.needsMerge(day) ? '<p class="warn small">' + esc(tf('ar_gone', { d: a.info().clearedBefore })) + '</p>' : ''; }
   function recSyncCard() {
-    const R = window.RecSync;
-    if (!R || !R.configured()) return '';
-    const st = R.status();
+    const R = window.RecSync, links = dxLinks();
+    if (!links.length) return '';
+    const all = links.every(function (x) { return x.signedIn(); }), st = R.status();
     let line = t('dx_rec_none');
     if (st.lastTryAt) {
       line = st.lastOkAt ? tf('dx_rec_last', { d: lt(st.lastOkAt) }) : t('dx_rec_never');
       if (st.failed) line += ' ' + tf('dx_rec_fail', { e: st.lastError });
       if (st.undated) line += ' ' + tf('dx_rec_undated', { n: st.undated });
     }
-    return '<div class="card stack"><h2>' + esc(t('dx_rec_title')) + '</h2><p class="small muted">' + esc(R.signedIn() ? t('dx_rec_on') : t('dx_rec_off')) +
-      '</p><p class="small">' + esc(line) + '</p><div class="grid2"><button type="button" class="btn" data-action="rec-in">' + esc(t('dx_rec_connect')) + '</button>' +
-      '<button type="button" class="btn" data-action="rec-now">' + esc(t('dx_rec_now')) + '</button><button type="button" class="btn" data-action="rec-out">' + esc(t('dx_rec_disconnect')) + '</button></div></div>';
+    return '<div class="card stack"><h2>Dropbox</h2><p class="small muted">' + esc(all ? t('dx_all_on') : t('dx_all_off')) + '</p><p class="small">' + esc(line) + '</p><p class="small">' + esc(function (a) { const s = a ? a.info() : {}; return s.weekAt ? tf('ar_line', { w: s.week, d: lt(s.weekAt), n: s.weekRecords }) : t('ar_none'); }(arcOf())) + '</p>' +
+      (all ? '' : '<button type="button" class="btn primary" data-action="dx-link">' + esc(t('dx_connect')) + '</button>') +
+      '<div class="grid2">' + (R.signedIn() ? '<button type="button" class="btn" data-action="rec-now">' + esc(t('dx_rec_now')) + '</button>' : '') +
+      (links.some(function (x) { return x.signedIn(); }) ? '<button type="button" class="btn" data-action="dx-unlink">' + esc(t('dx_disconnect')) + '</button>' : '') + '</div></div>';
   }
 
   // ---------------- definições / settings ----------------
@@ -1742,9 +1766,7 @@
         : '<p class="warn small">' + esc(t('pin_first')) + '</p>';
       h += '</form>';
     } else {
-      h += '<div class="card stack"><h2>' + esc(t('dx_feed_title')) + '</h2><p class="small muted">' + esc(window.FeedSync && window.FeedSync.configured() ? (window.FeedSync.signedIn() ? t('dx_feed_on') : t('dx_feed_off')) : t('dx_feed_nokey')) + '</p>' +
-        (window.FeedSync && window.FeedSync.configured() ? '<div class="grid2"><button type="button" class="btn" data-action="feed-in">' + esc(t('dx_connect')) + '</button><button type="button" class="btn" data-action="feed-out">' + esc(t('dx_disconnect')) + '</button></div>' : '') + '</div>' +
-        recSyncCard() +
+      h += recSyncCard() +
         // Zhax 16-12-2026: secção «Geral» retirada (nome da moagem, local e ID do operador ficam como estão); o modo de teste fica (decisão de 14-12-2026)
         '<form id="generalform" class="stack" novalidate><div class="card stack"><label class="row"><input type="checkbox" name="testMode"' + (s.testMode ? ' checked' : '') + '> ' + esc(t('test_mode')) + '</label></div>' +
         '<div class="card stack"><h2>' + esc(t('suppliers_cfg')) + '</h2>' + s.suppliers.map(function (x, i) {
@@ -1982,15 +2004,15 @@
     if (a === 'dest-add') { if (S.form.dest.indexOf(b.dataset.silo) < 0) S.form.dest.push(b.dataset.silo); updateDyn(); }
     if (a === 'dest-rm') { S.form.dest = S.form.dest.filter(function (x) { return x !== b.dataset.silo; }); updateDyn(); }
     if (a === 'discharge') { openSheet('out', { order: b.dataset.silo ? [b.dataset.silo] : [] }); }
-    if (a === 'feed-in') { window.FeedSync.signIn().catch(function (e) { toast(e.message); }); return; }
-    if (a === 'rec-in') { window.RecSync.signIn().catch(function (e) { toast(e.message); }); return; }
-    if (a === 'rec-out') { window.RecSync.signOut(); render(); toast(t('dx_rec_off_toast')); return; }
+    if (a === 'ar-restore') { arcOf().restore().then(function () { toast(t('ar_done')); setTimeout(function () { location.reload(); }, 1200); }).catch(function (e) { toast(tf('ar_fail', { e: e.message })); }); return; }
+    if (a === 'ar-decline') { if (confirm(t('ar_sure'))) arcOf().decline().then(function () { render(); window.RecSync.schedule(); }); return; }
+    if (a === 'dx-link') { dxNext().catch(function (e) { toast(e.message); }); return; }
+    if (a === 'dx-unlink') { dxLinks().forEach(function (x) { x.signOut(); }); S.feed = null; S.recon = null; render(); toast(t('dx_feed_off_toast')); return; }
     if (a === 'rec-now') {
       if (!window.RecSync.signedIn()) { toast(t('dx_rec_not')); return; }
       window.RecSync.sync(true).then(function (r) { render(); if (r) toast(r.failed ? tf('dx_rec_failed', { n: r.failed }) : tf('dx_rec_sent', { n: r.ok })); });
       return;
     }
-    if (a === 'feed-out') { window.FeedSync.signOut(); S.feed = null; S.recon = null; render(); toast(t('dx_feed_off_toast')); return; }
     if (a === 'recon-refresh') { refreshRecon(); return; }
     if (a === 'warn-clear') { clearWarnings(); return; }
     if (a === 'rpin-save') { rolePinSave(); return; }
@@ -2300,10 +2322,10 @@
     SU.refreshPlan().then(function () { if (S.tab === 'prod') render(); }); setInterval(function () { SU.refreshPlan(); }, 3600000);
     refreshTemps(false); setInterval(function () { refreshTemps(false); }, 3600000);
     const R = window.RecSync;
-    if (R) { R.setContext({ deviceId: S.settings.deviceId, site: S.settings.site || '' }); DB.onWrite(R.schedule); }
+    if (R) { R.setContext({ siloState: function (id, recs) { const s = siloById(id); return s ? JSON.stringify(siloSt(s, recs)) : ''; }, onCleared: load, deviceId: S.settings.deviceId, site: S.settings.site || '', onDone: function () { if (S.tab === 'home' && !/^(INPUT|SELECT|TEXTAREA)$/.test((document.activeElement || {}).tagName || '')) render(); } }); DB.onWrite(R.schedule); if (arcOf()) arcOf().state(); }   // onDone: o aviso de envio sai sozinho
     (R ? R.handleReturn() : Promise.resolve(null)).then(function (r) {
-      if (r) { toast(dxMsg(r)); render(); }
-      if (window.FeedSync) return window.FeedSync.handleReturn().then(function (r2) { if (r2) { toast(dxMsg(r2)); render(); } });
+      if (r) { toast(dxMsg(r)); render(); dxAfter(r); return; }
+      if (window.FeedSync) return window.FeedSync.handleReturn().then(function (r2) { if (r2) { toast(dxMsg(r2)); render(); dxAfter(r2); } });
     }).then(function () { if (R) R.schedule(); });
   });
   if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js');
