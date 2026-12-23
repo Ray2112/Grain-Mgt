@@ -26,6 +26,8 @@
       planNone: 'sem plano do OEE para o dia', planOff: 'plano não lido (ligue a leitura do Dropbox em Definições)',
       stockStart: 'Stock dos silos no início', stockEnd: 'Stock dos silos no fim', saved: 'Gravado.', need: 'Preencha', bad: 'Valor inválido',
       missing: 'Turno de {s} sem login: registe-o no separador Turno.', notDone: 'não feito',
+      scStops: 'paragens registadas', scHeld: '{n} lote(s) retido(s) à espera de decisão', scTrucks: 'camião(ões) recebido(s)', scNoFeed: 'Alimentação ligada sem descarga para a moagem registada',
+      scSent: 'enviado para a moagem', scQcOk: 'Sem inspecções em atraso', scMaint: 'Login de manutenção sem logout', scFssc: 'Acções em aberto (FSSC) com login sem logout', scLoggedOut: 'Sem login em aberto',
       a_red: 'Silos com leitura Vermelha / disposição pendente: {s}', a_weekly: 'Inspecção semanal devida: {s}', a_treat: 'Tratamento pendente de verificação: {s}',
       a_plan: 'Descarga para a moagem: plano do dia {kg}', a_pm: 'Preventiva em atraso ou devida esta semana: {n} tarefa(s)',
       trucksRec: 'Camiões recebidos', sentKg: 'Enviado para B01–B04', recKg: 'Recebido', transfers: 'Transferências entre silos', empties: 'Silos esvaziados',
@@ -55,6 +57,8 @@
       planNone: 'no OEE plan for the day', planOff: 'plan not read (connect Dropbox reading in Settings)',
       stockStart: 'Silo stock at the start', stockEnd: 'Silo stock at the end', saved: 'Saved.', need: 'Fill in', bad: 'Invalid value',
       missing: '{s} shift has no login: record it in the Shift tab.', notDone: 'not done',
+      scStops: 'stoppages recorded', scHeld: '{n} lot(s) on hold awaiting a decision', scTrucks: 'truck(s) received', scNoFeed: 'Mill feed on with no discharge to the mill recorded',
+      scSent: 'sent to the mill', scQcOk: 'No inspections overdue', scMaint: 'Maintenance login without logout', scFssc: 'FSSC open actions login without logout', scLoggedOut: 'No open login',
       a_red: 'Silos with a Red reading / disposition pending: {s}', a_weekly: 'Weekly inspection due: {s}', a_treat: 'Treatment pending verification: {s}',
       a_plan: 'Discharge to the mill: day plan {kg}', a_pm: 'Preventive overdue or due this week: {n} task(s)',
       trucksRec: 'Trucks received', sentKg: 'Sent to B01–B04', recKg: 'Received', transfers: 'Silo transfers', empties: 'Silos emptied',
@@ -117,6 +121,29 @@
       return out;
     }
     // v0.21.0 (Zhax, 27-11-2026): sem nomes nem PIN por chefe guardado aqui — o PIN é o da função (js/roles.js), como na Moagem de Milho
+    // Zhax 23-12-2026: fecho do turno — cada separador tem de ficar registado; o que ficar por concluir leva % feito e motivo
+    const SC = root.ShiftClose ? root.ShiftClose({ lang: C.lang, esc }) : null;
+    const prevSid = s => { if (s.win === 'N') return s.day + '/D'; const d = new Date(s.day + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - 1); return d.toISOString().slice(0, 10) + '/N'; };
+    const prevOut = s => { const id = prevSid(s); return (st.recs || []).filter(o => o.kind === 'shiftOut' && o.shift === id).sort((a, b) => b.t - a.t)[0] || null; };
+    const pointsCard = s => { const lo = prevOut(s); return SC && lo ? SC.pointsCard(lo, prevSid(s).split('/').reverse().join(' · ')) : ''; };
+    function tabChecks(li, s) {
+      const id = sid(s), r = R().shiftRecords(id, C.S, C.L.shiftOf), out = [];
+      const stops = (st.recs || []).filter(x => x.kind === 'stop' && x.shift === id);
+      out.push({ key: 'stops', tab: 'stops', label: stops.length + ' ' + t('scStops'), ok: true });
+      const held = r.lots.filter(l => l.status === 'HELD');
+      out.push({ key: 'intake', tab: 'intake', label: held.length ? t('scHeld', { n: held.length }) : r.trucks + ' ' + t('scTrucks'), ok: !held.length });
+      const feedOn = (($('#sh_feed') || {}).value || li.state.feed) === 'on';
+      out.push({ key: 'silos', tab: 'silos', label: feedOn && !(r.sentKg > 0) ? t('scNoFeed') : fmtKg(r.sentKg) + ' kg ' + t('scSent'), ok: !(feedOn && !(r.sentKg > 0)) });
+      const wk = (C.S.settings.silos || []).filter(x => (C.siloSt(x) || {}).weeklyDue).map(x => x.id);
+      out.push({ key: 'qc', tab: 'qc', label: wk.length ? t('a_weekly', { s: wk.join(', ') }) : t('scQcOk'), ok: !wk.length });
+      const mo = C.maintOpen ? C.maintOpen(s.day, s.win) : false;
+      out.push({ key: 'maint', tab: 'maint', label: mo ? t('scMaint') : t('scLoggedOut'), ok: !mo });
+      const fo = C.fsscOpen ? C.fsscOpen(s.day) : false;
+      out.push({ key: 'fssc', tab: 'fssc', label: fo ? t('scFssc') : t('scLoggedOut'), ok: !fo });
+      const pcts = [...document.querySelectorAll('.sh_pct')].map(x => ({ i: Number(x.dataset.i), label: jt((li.jobs || [])[Number(x.dataset.i)]), pct: String(x.value || '').trim() === '' ? null : Number(String(x.value).replace(',', '.')) }));
+      return out.concat(root.ShiftClose ? root.ShiftClose.jobChecks(pcts) : []);
+    }
+    function refreshClose() { const s = sel(), li = rec('shiftIn', s), box = $('#sh_close'); if (SC && li && box) box.innerHTML = SC.html(tabChecks(li, s)); }
     const pinField = id => '<label>' + esc(t('pin')) + ' *<input type="password" maxlength="4" autocomplete="off" id="' + id + '"></label>';
     const stock = () => (C.S.settings.silos || []).map(s => ({ silo: s.id, kg: C.L.siloContents(s.id, C.S.events).kg }));
     const chips = () => (st.picked || []).map((j, i) => '<span class="chip on">' + esc(jt(j)) + ' <button type="button" class="btn small" data-sact="unpick" data-i="' + i + '">✕</button></span>').join(' ');
@@ -145,7 +172,7 @@
       if (!li) {
         const auto = autoJobs(s.day);
         st.offer = auto.concat(jobsList());
-        h += '<div class="card stack"><h2>' + esc(t('login')) + '</h2><p class="small muted">' + esc(t('loginHelp')) + '</p>' +
+        h += pointsCard(s) + '<div class="card stack"><h2>' + esc(t('login')) + '</h2><p class="small muted">' + esc(t('loginHelp')) + '</p>' +
           '<div class="lbl strong">' + esc(t('jobs')) + '</div>' +
           (auto.length ? '<div class="small muted">' + esc(t('jobsAuto')) + '</div>' + auto.map((j, i) => '<label class="check"><input type="checkbox" class="sh_job" data-i="' + i + '" checked> ' + esc(jt(j)) + '</label>').join('') : '') +
           // 0.14.1: como na Prodn-Mgt — escolher na lista e juntar (fica como etiqueta, retira-se com ✕); «Outro» leva texto
@@ -164,7 +191,7 @@
         '<p><b>' + esc(t('leader')) + ':</b> ' + esc(li.leader) + ' · ' + esc(li.crew ? t('crew') + ' ' + li.crew : '') + (li.operators ? '<br><b>' + esc(t('ops')) + ':</b> ' + esc(li.operators) : '') + '</p>' +
         '<p><b>' + esc(t('jobs')) + ':</b> ' + esc((li.jobs || []).map(jt).join(' | ') || '—') + '</p>' +
         '<p class="small">' + esc(t('rec1')) + ' ' + esc(t(li.state.rec1)) + ' · ' + esc(t('rec2')) + ' ' + esc(t(li.state.rec2)) + ' · ' + esc(t('feed')) + ' ' + esc(t(li.state.feed)) + '</p>' +
-        (li.comments ? '<p class="small">' + esc(li.comments) + '</p>' : '') + '</div>';
+        (li.comments ? '<p class="small">' + esc(li.comments) + '</p>' : '') + '</div>' + (lo ? '' : pointsCard(s));
       const r = R().shiftRecords(sid(s), C.S, C.L.shiftOf);
       if (!lo) {
         const pre = [];   // 0.20.0: os totais estão no cartão acima (sem repetir aqui)
@@ -174,7 +201,8 @@
           ((li.jobs || []).length ? '<table class="tbl">' + li.jobs.map((j, i) => '<tr><td>' + esc(jt(j)) + '</td><td class="n"><input class="sh_pct" data-i="' + i + '" inputmode="numeric" maxlength="3" style="width:4.5em;display:inline-block"> %</td></tr>').join('') + '</table>' : '<p class="small muted">' + esc(t('pctNoLogin')) + '</p>') +
           // Zhax 14-12-2026: os outros trabalhos da lista também aparecem no logout, com o % feito (em branco = não feito)
           (extraJobs(li).length ? '<div class="lbl strong">' + esc(t('pctOther')) + '</div><table class="tbl">' + extraJobs(li).map((j, i) => '<tr><td>' + esc(jt(j)) + '</td><td class="n"><input class="sh_pctx" data-i="' + i + '" inputmode="numeric" maxlength="3" style="width:4.5em;display:inline-block"> %</td></tr>').join('') + '</table>' : '') +
-          (root.__prodStops ? root.__prodStops.logoutHtml(s.day, s.win) : '') +   // Zhax 16-12-2026: paragens em curso — terminada ou pendente
+          (root.__prodStops ? root.__prodStops.logoutHtml(s.day, s.win) : '') +
+          (SC ? '<div id="sh_close">' + SC.html(tabChecks(li, s)) + '</div>' : '') +   // Zhax 16-12-2026: paragens em curso — terminada ou pendente
           '<label>' + esc(t('acts')) + '<textarea id="sh_acts" rows="3">' + esc(pre.join('\n')) + '</textarea></label>' +
           '<label>' + esc(t('handover')) + '<textarea id="sh_handover" rows="2"></textarea></label>' +
           '<label>' + esc(t('comments')) + '<textarea id="sh_comments" rows="2"></textarea></label>' + pinField('sh_pin') +
@@ -250,6 +278,8 @@
       const pctDone = jobPct.length ? Math.round(jobPct.reduce((a, x) => a + x.pct, 0) / jobPct.length * 10) / 10 : null;
       const PSx = root.__prodStops, ro = PSx ? PSx.logoutOps(s.day, s.win) : { ops: [] };
       if (ro.err) { C.toast(ro.err); return; }
+      const cl = SC ? SC.read(tabChecks(li, s)) : { missing: [], points: [] };
+      if (cl.missing.length) { C.toast(SC.missText(cl.missing)); return; }
       const w = await C.who(($('#sh_pin') || {}).value); if (!w) return;
       const by = w.title;
       try { if (PSx) await PSx.applyOps(ro.ops); } catch (e) { C.toast(C.t('save_failed') || 'Erro'); return; }
@@ -264,7 +294,8 @@
         receivedKg: r.receivedKg, sentKg: r.sentKg, trucks: r.trucks, transferKg: r.transferKg, outKg: r.outKg, byPlace: r.byPlace,
         targets: { feed: { planKg: plan, daySentKg: daySent, pct: R().pct(daySent, plan), note: plan === null ? (st.planErr === 'off' ? 'off' : 'none') : '' },   // código; o texto sai na língua de quem lê
           trucks: { expected: li.trucksExpected, received: r.trucks, pct: R().pct(r.trucks, li.trucksExpected) } },
-        stockEnd: stock(), comments: $('#sh_comments').value.trim(), by, leaderPin: 'ok' });
+        stockEnd: stock(), comments: $('#sh_comments').value.trim(), by, leaderPin: 'ok', openPoints: cl.points });
+      if (SC) SC.reset();
     }
     function xlsx() {
       const X = root.XLSX, s = sel(), li = rec('shiftIn', s), lo = rec('shiftOut', s), r = R().shiftRecords(sid(s), C.S, C.L.shiftOf);
@@ -312,7 +343,9 @@
         jobsList().push({ pt: txt, en: txt }); C.saveSettings(); C.render();
       } else if (a === 'jobrm' && C.unlocked()) { jobsList().splice(Number(el.dataset.i), 1); C.saveSettings(); C.render(); }
     });
+    document.addEventListener('input', e => { if (e.target.classList && e.target.classList.contains('sh_pct')) refreshClose(); });
     document.addEventListener('change', e => {
+      if (e.target.id === 'sh_feed') refreshClose();
       if (e.target.dataset && e.target.dataset.scale) { const v = R().num(e.target.value); if (typeof v === 'number' && isFinite(v) && v >= 0) e.target.value = R().fmtScale(v); }   // 0.14.0: 1,234,567
       if (e.target.id === 'sh_day' && e.target.value) { sel().day = e.target.value; C.render(); }
       if (e.target.id === 'sh_win') { sel().win = e.target.value === 'N' ? 'N' : 'D'; C.render(); }
