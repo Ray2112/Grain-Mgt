@@ -1691,7 +1691,9 @@
   // Zhax 23-12-2026: telemóvel sem dados e com cópia no Dropbox → oferece trazê-la de volta (js/archive.js)
   const arcOf = function () { return window.RecSync && window.RecSync.archive ? window.RecSync.archive() : null; };
   function restoreCard() {
-    const a = arcOf(), o = a && a.offer(); if (!o) return '';
+    const a = arcOf(), mv = a && a.info().moved;
+    if (mv) return '<div class="card stack"><h2>⚠ ' + esc(t('ar_moved_t')) + '</h2><p class="warn">' + esc(tf('ar_moved', { d: lt(mv.at) })) + '</p><button type="button" class="btn" data-action="ar-stay">' + esc(t('ar_stay')) + '</button></div>';
+    const o = a && a.offer(); if (!o) return '';
     return '<div class="card stack"><h2>' + esc(t('ar_title')) + '</h2><p>' + esc(tf('ar_text', { d: lt(o.at), n: o.records })) + '</p><button type="button" class="btn primary block" data-action="ar-restore">' + esc(t('ar_restore')) +
       '</button><button type="button" class="btn" data-action="ar-decline">' + esc(t('ar_decline')) + '</button></div>';
   }
@@ -1966,6 +1968,7 @@
     if (a === 'dest-rm') { S.form.dest = S.form.dest.filter(function (x) { return x !== b.dataset.silo; }); updateDyn(); }
     if (a === 'discharge') { openSheet('out', { order: b.dataset.silo ? [b.dataset.silo] : [] }); }
     if (a === 'ar-restore') { arcOf().restore().then(function () { toast(t('ar_done')); setTimeout(function () { location.reload(); }, 1200); }).catch(function (e) { toast(tf('ar_fail', { e: e.message })); }); return; }
+    if (a === 'ar-stay') { if (confirm(t('ar_stay_sure'))) arcOf().stay().then(function () { render(); window.RecSync.schedule(); }); return; }
     if (a === 'ar-decline') { if (confirm(t('ar_sure'))) arcOf().decline().then(function () { render(); window.RecSync.schedule(); }); return; }
     if (a === 'dx-link') { dxNext().catch(function (e) { toast(e.message); }); return; }
     if (a === 'dx-unlink') { dxLinks().forEach(function (x) { x.signOut(); }); S.feed = null; S.recon = null; render(); toast(t('dx_feed_off_toast')); return; }

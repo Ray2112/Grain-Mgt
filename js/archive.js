@@ -4,6 +4,8 @@
 // 3) Só depois de o Dropbox confirmar a cópia (tamanho e content_hash iguais) saem da app as leituras terminadas com mais de
 //    KEEP_DAYS dias. O que conta para o stock, trabalhos, paragens, rolos, manutenção e FSSC/reclamações fica sempre na app.
 // 4) Telemóvel vazio: oferece trazer de volta a última cópia. Os PIN nunca vão nas cópias.
+// 5) Mudança de computador: quando outro traz os dados de volta, este avisa e deixa de enviar (dois registos de stock ao mesmo
+//    tempo dariam valores diferentes), até alguém escolher «Continuar neste».
 // content_hash: SHA-256 dos SHA-256 de blocos de 4 MB (docs.dropboxapi.com, technical-reference/content-hash).
 (function (root) {
   'use strict';
@@ -138,8 +140,22 @@
       const was = offer && offer.at; offer = p; if (was !== p.at && o.onChange) o.onChange();
       return false;
     }
+    // Os dados deste aparelho passaram para outro? A «última cópia» diz de quem os recebeu. Sem rede vale o que já se sabia.
+    async function moved() {
+      const s = await state();
+      if (!s.decided) return false;
+      let p; try { p = await o.read('/backup/latest.json'); } catch (e) { return !!s.moved; }
+      if (p && p.deviceId !== o.deviceId() && p.movedFrom === o.deviceId() && p.movedAt !== s.movedAck) {
+        if (!s.moved || s.moved.at !== p.movedAt) { await save({ moved: { at: p.movedAt, to: p.deviceId } }); if (o.onChange) o.onChange(); }
+        return true;
+      }
+      if (s.moved) await save({ moved: null });
+      return false;
+    }
+    // «Continuar neste»: este volta a ser o aparelho em uso e o outro passa a avisar
+    async function stay() { const m = (await state()).moved; if (m) await save({ moved: null, movedAck: m.at, restoredFrom: m.to, restoredAt: new Date().toISOString(), pointer: false, backupAt: 0 }); }
     // Chamado depois do envio dos dias. clean: todos os dias foram enviados sem falhas
-    async function run(tok, clean) {
+    async function run(tok, clean, force) {
       const data = await o.exportAll(), copy = cleanCopy(data), now = Date.now(), head = { deviceId: o.deviceId(), writerVersion: o.version };
       const s = await state();
       let err = null, sure = false;
@@ -147,10 +163,10 @@
       const stable = Object.assign({}, copy, { exportedAt: '' });
       ['settings', 'config'].forEach(k => { if (stable[k]) stable[k] = stable[k].filter(r => r.key !== 'archive'); });
       const h = hex(await sha256(new TextEncoder().encode(JSON.stringify(stable))));
-      if (count(data) && (s.backupHash !== h || (sure && !s.pointer)) && now - (s.backupAt || 0) >= BACKUP_MS) {
+      if (count(data) && (s.backupHash !== h || (sure && !s.pointer)) && (force || now - (s.backupAt || 0) >= BACKUP_MS)) {
         const path = '/backup/' + o.deviceId() + '.json';
         await put(tok, path, Object.assign({}, copy, head));
-        if (sure) await put(tok, '/backup/latest.json', Object.assign({ kind: 'backup-pointer', app: o.app, path, at: new Date(now).toISOString(), records: count(data) }, head));
+        if (sure) await put(tok, '/backup/latest.json', Object.assign({ kind: 'backup-pointer', app: o.app, path, at: new Date(now).toISOString(), records: count(data), movedFrom: s.restoredFrom || null, movedAt: s.restoredAt || null }, head));
         await save({ backupHash: h, backupAt: now, pointer: sure });
       }
       const today = o.today(), w = lastWeek(today);
@@ -178,11 +194,11 @@
       if (!copy || !o.valid(copy)) throw new Error('cópia inválida');
       const merged = restoreData(await o.exportAll(), copy, o);
       await o.restore(merged);
-      st = null; await save({ decided: true, pointer: false, backupAt: 0, restoredFrom: offer.deviceId, restoredAt: new Date().toISOString() });
+      st = null; await save({ decided: true, pointer: false, backupAt: 0, moved: null, movedAck: null, restoredFrom: offer.deviceId, restoredAt: new Date().toISOString() });
       offer = null;
     }
     async function decline() { offer = null; await save({ decided: true, pointer: false, backupAt: 0 }); }
-    return { run, state, restore, decline, offer: () => offer, info: () => st || {}, needsMerge: day => !!(st && st.clearedBefore && day < st.clearedBefore) };
+    return { run, state, moved, stay, restore, decline, offer: () => offer, info: () => st || {}, needsMerge: day => !!(st && st.clearedBefore && day < st.clearedBefore) };
   }
   const api = { KEEP_DAYS, contentHash, addDays, lastWeek, cleanCopy, mergeDay, clearable, restoreData, make };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
