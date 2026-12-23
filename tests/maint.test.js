@@ -335,3 +335,21 @@ console.log('maint: ' + n + ' testes OK');
   assert.deepStrictEqual([r.stock, r.used, r.pct], [7, 5, 70], 'consumo e material de trabalho descontam; unidade diferente e anulado não');
   console.log('consumo sai do stock (v2.26.0): OK');
 }
+
+{ // Zhax 23-12-2026: registo de rolos com histórico de reestriagem
+  const P = [{ id: 'p1', lineId: 'C', name: 'B1' }];
+  const E = [
+    rec('rollConfig', { scope: 'rollIds', passageId: 'p1', rollFast: 'R-10', rollSlow: 'R-11' }),
+    rec('rollAwait', { uid: 'a1', passage: 'C B1', rollId: 'R-10', state: 'normal' }),
+    rec('rollFlute', { uid: 'f1', awaitUid: 'a1', rollId: 'R-10', startT: 5000 }),
+    rec('rollFluteEnd', { fluteUid: 'f1', endT: 6000 }),
+    rec('rollCare', { fluteUid: 'f1', result: 'ok' }),
+    rec('rollAwait', { uid: 'a2', passage: '', rollId: 'R-20', state: 'discard' })
+  ];
+  const R = M.rollRegister(P, E), by = id => R.find(r => r.rollId === id);
+  assert.deepStrictEqual(R.map(r => r.rollId), ['R-10', 'R-11', 'R-20']);
+  assert.strictEqual(by('R-10').flutes.length, 1); assert.strictEqual(by('R-10').status, 'inMill'); assert.strictEqual(by('R-10').lastResult, 'ok');
+  assert.strictEqual(by('R-11').status, 'inMill'); assert.strictEqual(by('R-11').passage, 'C B1');
+  assert.strictEqual(by('R-20').status, 'discard');
+  console.log('registo de rolos (23-12-2026): OK');
+}
