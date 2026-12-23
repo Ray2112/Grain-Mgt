@@ -84,6 +84,7 @@
       const tok = await token();
       if (!tok) throw new Error('sem sessão');
       const arch = archive(); if (arch) await arch.state();
+      if (arch && await arch.moved()) { busy = false; tried = true; if (ctx.onDone) ctx.onDone(); return { ok: 0, failed: 0, moved: true }; }
       const now = Date.now(), yd = new Date(now - 24 * 3600000);
       const yesterday = L().shiftOf(L().today(yd), L().nowTime(yd)).date;
       const fin = { now, dayEnd: R().dayEnd, sentGen };
@@ -104,7 +105,7 @@
           } catch (e) { failed++; lastErr = day + ': ' + (e && e.message || e); }
         }
       }
-      if (arch) { try { await arch.run(tok, !failed); } catch (e) { failed++; lastErr = 'cópia: ' + (e && e.message || e); } }
+      if (arch) { try { await arch.run(tok, !failed, manual === true); } catch (e) { failed++; lastErr = 'cópia: ' + (e && e.message || e); } }
       // estado dos silos (só quando muda; o exportedAt não entra na comparação)
       if (cfg().silosStatusPath) {
         const body = silosStatus(data, new Date(now).toISOString());
