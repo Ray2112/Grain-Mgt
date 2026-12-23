@@ -403,9 +403,9 @@
     if (d.sevents !== undefined && !Array.isArray(d.sevents)) return false;
     if (d.maint !== undefined && !Array.isArray(d.maint)) return false;
     if (d.fssc !== undefined && !Array.isArray(d.fssc)) return false;
-    if (!(d.fssc || []).every(function (m) { return m && typeof m.uid === 'string' && ['doc', 'grade', 'actionDone', 'close', 'reopen', 'complaint', 'complaintUpd', 'void'].indexOf(m.kind) >= 0; })) return false;   // = Fssc.KINDS
-    const MAINT_KINDS = ['shift', 'stop', 'work', 'pmJob', 'pmUpdate', 'rollCheck', 'rollChange', 'rollMeasure', 'brushCheck', 'rollConfig', 'sensorAck', 'consumable', 'note', 'void'];   // = Maint.KINDS (js/maint.js)
-    if (!(d.maint || []).every(function (m) { return m && typeof m.uid === 'string' && MAINT_KINDS.indexOf(m.kind) >= 0; })) return false;
+    if (!(d.fssc || []).every(function (m) { return m && typeof m.uid === 'string' && /^[A-Za-z]{1,40}$/.test(m.kind || ''); })) return false;
+    // 23-12-2026: qualquer tipo de registo (só letras) é aceite; a lista fixa recusava cópias verdadeiras com tipos criados depois (login, formação, consumíveis…)
+    if (!(d.maint || []).every(function (m) { return m && typeof m.uid === 'string' && /^[A-Za-z]{1,40}$/.test(m.kind || ''); })) return false;
     const okMon = (d.monitor || []).every(function (r) { return r && ['ROUND', 'WEEKLY', 'TREAT', 'DISP', 'OVERRIDE', 'SENSOR'].indexOf(r.kind) >= 0 && typeof r.silo === 'string'; });
     const okSev = (d.sevents || []).every(function (e) { return e && typeof e.id === 'string' && /^[A-Za-z0-9-]{1,40}$/.test(e.id) && ['OPEN', 'CLOSED'].indexOf(e.status) >= 0; });
     if (!okMon || !okSev) return false;
@@ -465,7 +465,7 @@
   // ---------- identificadores de registo (sincronização futura) ----------
   // Cada registo tem um uid global (UUID v4) e o deviceId de origem. A chave local (IndexedDB) não é partilhada.
   const UID_STORES = ['lots', 'events', 'monitor', 'sevents', 'maint', 'fssc'];
-  const APP_VERSION = '0.28.0';
+  const APP_VERSION = '0.29.0';
   // Versão do mestre partilhado (silos e capacidades). Muda sempre que SILO_IDS ou as capacidades mudarem.
   const MASTER_VERSION = '2026-10-14.1';   // não muda: silos e capacidades iguais (só unidades internas)
   // Compara a versão do mestre gravada num registo/cópia com a desta app: 'same' | 'older' | 'newer' | 'missing'.

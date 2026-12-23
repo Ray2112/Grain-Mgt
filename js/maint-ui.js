@@ -21,12 +21,12 @@ window.MaintUI = function (C) {
   const T = {
     pt: {
       // v2.20.0 (Zhax, 26-11-2026)
-      t_stops: 'Avarias', k_planned: 'Planeada', fromProd: 'Paragem da Produção', slogin: 'Login', slogout: 'Logout', sLoginBtn: 'Fazer login', sLogoutBtn: 'Fazer logout', loginDone: 'Login gravado', logoutDone: 'Logout gravado',
+      t_stops: 'Avarias', gateNote: 'Introduza o PIN para começar (chefe de turno da manutenção, Supervisor ou acima).', gateGo: 'Começar', k_planned: 'Planeada', fromProd: 'Paragem da Produção', slogin: 'Login', slogout: 'Logout', sLoginBtn: 'Fazer login', sLogoutBtn: 'Fazer logout', loginDone: 'Login gravado', logoutDone: 'Logout gravado',
       pctDone: '% feito', pctCol: '% feito', itemsPlanned: 'Planeado no login', noItems: 'Nada planeado no login.', comments: 'Comentários', readOnly: 'Só leitura.',
       pmPlanned: 'Preventiva planeada para este turno', bdAttend: 'Avarias a atender', bdAdd: 'Mais uma avaria', mill: 'Moagem', millC: 'Moagem C', millD: 'Moagem D',
       // v2.24.0
       pmToDateTitle: 'Preventiva planeada até hoje', pmOverduePct: 'Em atraso', pmDonePct: 'Feita', pmShowList: 'Mostrar a lista da preventiva', bdTitle: 'AVARIAS A ATENDER', bdNone: 'Sem avarias a atender.',
-      rfBig: 'REESTRIAGEM', rcBig: 'TROCA DE ROLOS', invTitle: 'Inventário de consumíveis', invAuto: 'O consumo registado (consumíveis e material usado nos trabalhos) sai do stock automaticamente. Só conta se o nome e a unidade forem os do catálogo.', usedQty: 'consumido', inStock: 'Em stock', required: 'Necessário', heldPct: '% do necessário', addQty: 'Entrada (+)', subQty: 'Saída (−)',
+      rfBig: 'REESTRIAGEM', rcBig: 'TROCA DE ROLOS', paTitle: 'Análise das compras', paNote: '{n} linha(s) com preço nos últimos 90 dias', paSup: 'Gasto por fornecedor', paItems: 'Artigos com mais gasto', poImport: 'Importar ordem de compra ou lista (PDF ou Excel)', poToCat: 'juntar ao catálogo', poCatNote: 'Artigos que não estão no catálogo podem ser juntados (marcados).', poCatSaved: '{n} artigo(s) juntado(s) ao catálogo', poImportNote: 'PDF da Ordem de Compra com texto (não digitalizada) ou folha de Excel com colunas Descrição, Qtd, Un., Preço: cada artigo com quantidade passa a uma encomenda depois de conferir; os novos podem entrar no catálogo.', poDup: 'Atenção: esta ordem de compra já foi importada.', poWarn: 'Avisos da leitura', poArt: 'Artigo', poDelivery: 'Entrega', poPrice: 'Preço unit.', poTotal: 'Total líquido', poTotalDoc: 'Total do documento (com IVA)', poNote: 'A encomenda não muda o stock; o stock muda quando o material chega (±).', poInCat: 'no catálogo', poFail: 'Não foi possível ler o PDF (tem de ter texto, não pode ser digitalizado).', poNoLines: 'Não encontrei artigos no PDF.', poSaved: '{n} encomenda(s) gravada(s)', invTitle: 'Inventário de consumíveis', invAuto: 'O consumo registado (consumíveis e material usado nos trabalhos) sai do stock automaticamente. Só conta se o nome e a unidade forem os do catálogo.', usedQty: 'consumido', inStock: 'Em stock', required: 'Necessário', heldPct: '% do necessário', addQty: 'Entrada (+)', subQty: 'Saída (−)',
       moveQty: 'Quantidade', ordersT: 'Encomendas', newOrder: 'Nova encomenda', ordName: 'Nome', ordDescr: 'Descrição', glose: 'N.º Glose', invNone: 'Catálogo vazio: junte artigos no Catálogo (em baixo).', reqOnlyTop: 'Necessário: PIN.',
       techs: 'N.º de técnicos', eta: 'Hora prevista de fim', consUsed: 'Consumíveis', overdueTitle: 'Preventiva em atraso', intervention: 'Intervenção feita',
       rfTitle: 'Reestriagem de rolos', rcTitle: 'Troca de rolos', rfAwait: 'Rolos à espera de reestriagem', rfFluting: 'Rolos em reestriagem', rfTest: 'Teste depois da reestriagem', rfDone: 'Testados',
@@ -86,12 +86,12 @@ window.MaintUI = function (C) {
     },
     en: {
       // v2.20.0 (Zhax, 26-11-2026)
-      t_stops: 'Breakdowns', k_planned: 'Planned', fromProd: 'Production stoppage', slogin: 'Login', slogout: 'Logout', sLoginBtn: 'Log in', sLogoutBtn: 'Log out', loginDone: 'Login saved', logoutDone: 'Logout saved',
+      t_stops: 'Breakdowns', gateNote: 'Enter your PIN to start (maintenance shift leader, Supervisor or above).', gateGo: 'Start', k_planned: 'Planned', fromProd: 'Production stoppage', slogin: 'Login', slogout: 'Logout', sLoginBtn: 'Log in', sLogoutBtn: 'Log out', loginDone: 'Login saved', logoutDone: 'Logout saved',
       pctDone: '% done', pctCol: '% done', itemsPlanned: 'Planned at login', noItems: 'Nothing planned at login.', comments: 'Comments', readOnly: 'Read only.',
       pmPlanned: 'Preventive planned for this shift', bdAttend: 'Breakdowns to attend to', bdAdd: 'One more breakdown', mill: 'Mill', millC: 'Mill C', millD: 'Mill D',
       // v2.24.0
       pmToDateTitle: 'Preventive planned to date', pmOverduePct: 'Overdue', pmDonePct: 'Done', pmShowList: 'Show the preventive list', bdTitle: 'BREAKDOWNS TO ATTEND', bdNone: 'No breakdowns to attend.',
-      rfBig: 'RE-FLUTING', rcBig: 'ROLL CHANGE', invTitle: 'Consumables inventory', invAuto: 'Recorded usage (consumables and material used on jobs) comes off stock automatically. It only counts when the name and unit match the catalogue.', usedQty: 'used', inStock: 'In stock', required: 'Required', heldPct: '% of required', addQty: 'Add (+)', subQty: 'Remove (−)',
+      rfBig: 'RE-FLUTING', rcBig: 'ROLL CHANGE', paTitle: 'Purchases analysis', paNote: '{n} priced line(s) in the last 90 days', paSup: 'Spend by supplier', paItems: 'Items with the most spend', poImport: 'Import purchase order or list (PDF or Excel)', poToCat: 'add to catalogue', poCatNote: 'Items not in the catalogue can be added (ticked).', poCatSaved: '{n} item(s) added to the catalogue', poImportNote: 'Purchase order PDF with text (not a scan) or an Excel sheet with Description, Qty, Unit, Price columns: each item with a quantity becomes an order after you check it; new items can go into the catalogue.', poDup: 'Note: this purchase order was already imported.', poWarn: 'Reading warnings', poArt: 'Article', poDelivery: 'Delivery', poPrice: 'Unit price', poTotal: 'Net total', poTotalDoc: 'Document total (with VAT)', poNote: 'An order does not change the stock; the stock changes when the material arrives (±).', poInCat: 'in catalogue', poFail: 'Could not read the PDF (it must have text, not be a scan).', poNoLines: 'No items found in the PDF.', poSaved: '{n} order(s) saved', invTitle: 'Consumables inventory', invAuto: 'Recorded usage (consumables and material used on jobs) comes off stock automatically. It only counts when the name and unit match the catalogue.', usedQty: 'used', inStock: 'In stock', required: 'Required', heldPct: '% of required', addQty: 'Add (+)', subQty: 'Remove (−)',
       moveQty: 'Quantity', ordersT: 'Orders', newOrder: 'New order', ordName: 'Name', ordDescr: 'Description', glose: 'Glose no.', invNone: 'Catalogue empty: add items in the Catalogue (below).', reqOnlyTop: 'Required: PIN.',
       techs: 'No. of technicians', eta: 'Estimated finish time', consUsed: 'Consumables', overdueTitle: 'Overdue preventive', intervention: 'Intervention done',
       rfTitle: 'Roll fluting', rcTitle: 'Roll change', rfAwait: 'Rolls awaiting fluting', rfFluting: 'Rolls being fluted', rfTest: 'Test after fluting', rfDone: 'Tested',
@@ -302,7 +302,10 @@ window.MaintUI = function (C) {
     const s = sh(), L = M.secLog(st.entries, sec, s.day, s.period), f = st.form;
     const title = `<h3>${esc(sec === 'shift' ? t('t_shift') : sec === 'flute' ? t('rfTitle') : t('rcTitle'))}</h3>`;
     if (!L.login) {
-      if (f && f.kind === 'secLogin' && f.sec === sec) return `<section class="card">${title}<div class="mt-box"><h4>${esc(t('slogin'))}</h4>${loginForm(f)}${fld(t('notes'), area('notes', f.notes))}${byF(f)}${saveBtns('savesecin')}</div></section>`;
+      // Zhax 23-12-2026: o login de turno da manutenção pede o PIN antes de começar (chefe de turno da manutenção, Supervisor e acima)
+      if (f && f.kind === 'secGate' && f.sec === sec) return `<section class="card">${title}<div class="mt-box"><h4>${esc(t('slogin'))}</h4><p class="mt-sub">${esc(t('gateNote'))}</p>${fld(t('pin'), `<input type="password" maxlength="4" autocomplete="off" data-mf="whopin" value="">`, 1)}
+        <div class="row"><button type="button" class="btn primary" data-mact="secgate">${esc(t('gateGo'))}</button><button type="button" class="btn" data-mact="cancel">${esc(t('cancel'))}</button></div></div></section>`;
+      if (f && f.kind === 'secLogin' && f.sec === sec) return `<section class="card">${title}<div class="mt-box"><h4>${esc(t('slogin'))}${f.gated ? ' · ' + esc(f.by) : ''}</h4>${loginForm(f)}${fld(t('notes'), area('notes', f.notes))}${f.gated ? '' : byF(f)}${saveBtns('savesecin')}</div></section>`;
       return `<section class="card">${title}${st.form ? '' : `<button type="button" class="btn primary" data-mact="secin" data-v="${sec}">${esc(t('sLoginBtn'))}</button>`}</section>`;
     }
     const items = secItems(sec, L.login), li = L.login, lo = L.logout;
@@ -760,7 +763,69 @@ window.MaintUI = function (C) {
         ${fld(t('ordDescr'), area('descr', fo.descr))}${fld(t('comments'), area('comment', fo.comment))}${byF(fo)}${saveBtns('saveorder')}</div>` : st.form ? '' : `<button type="button" class="btn primary" data-mact="new" data-v="consOrder">＋ ${esc(t('newOrder'))}</button>`}
       <div style="overflow-x:auto"><table class="mt-t"><tr><td><b>${esc(t('ordName'))}</b></td><td><b>${esc(t('ordDescr'))}</b></td><td><b>${esc(t('qty'))}</b></td><td><b>${esc(t('glose'))}</b></td><td><b>${esc(t('comments'))}</b></td></tr>
         ${O.map(o => `<tr><td>${esc(o.name)}<div class="mt-sub">${esc(ddmm(o.date))}</div></td><td>${esc(o.descr || '')}</td><td class="mt-n">${esc(nf(o.qty))}</td><td>${esc(o.glose || '—')}</td><td>${esc(o.comment || '')}<div>${voidBox(o.uid)}</div></td></tr>`).join('') || `<tr><td colspan="5">—</td></tr>`}</table></div>`;
-    return `<section class="card"><h3>${esc(t('invTitle'))}</h3><p class="mt-sub">${esc(t('invAuto'))}</p>${inv}</section><section class="card"><h3>${esc(t('ordersT'))}</h3>${ord}</section>`;
+    return `<section class="card"><h3>${esc(t('invTitle'))}</h3><p class="mt-sub">${esc(t('invAuto'))}</p>${inv}</section><section class="card"><h3>${esc(t('ordersT'))}</h3>${poBox()}${ord}</section>` + poAnalysis();
+  }
+  // Zhax 23-12-2026: análise das compras importadas (últimos 90 dias): gasto por fornecedor e artigos mais comprados
+  function poAnalysis() {
+    const since = Date.now() - 90 * 86400000, O = M.effective(st.entries).filter(e => e.kind === 'consOrder' && (e.t || 0) >= since && typeof e.lineTotal === 'number');
+    if (!O.length) return '';
+    const sum = (key) => { const m = {}; O.forEach(o => { const k = key(o) || '—'; m[k] = m[k] || { kg: 0, n: 0, qty: 0, cur: o.currency || '' }; m[k].kg += o.lineTotal; m[k].n++; m[k].qty += Number(o.qty) || 0; }); return Object.keys(m).map(k => Object.assign({ k }, m[k])).sort((a, b) => b.kg - a.kg); };
+    const money = v => esc(Number(v).toLocaleString(C.lang() === 'pt' ? 'pt-PT' : 'en-GB', { maximumFractionDigits: 0 }));
+    const bySup = sum(o => o.supplier), byItem = sum(o => o.name).slice(0, 10), tot = O.reduce((a, o) => a + o.lineTotal, 0);
+    return `<section class="card"><h3>${esc(t('paTitle'))}</h3><p class="mt-sub">${esc(t('paNote', { n: O.length }))} · <b>${money(tot)} ${esc(O[0].currency || '')}</b></p>
+      <h4>${esc(t('paSup'))}</h4><table class="mt-t">${bySup.map(x => `<tr><td>${esc(x.k)}</td><td class="mt-n">${x.n}</td><td class="mt-n">${money(x.kg)} ${esc(x.cur)}</td><td class="mt-n">${tot ? Math.round(x.kg / tot * 100) : 0} %</td></tr>`).join('')}</table>
+      <h4>${esc(t('paItems'))}</h4><table class="mt-t">${byItem.map(x => `<tr><td>${esc(x.k)}</td><td class="mt-n">${esc(nf(x.qty))}</td><td class="mt-n">${money(x.kg)} ${esc(x.cur)}</td></tr>`).join('')}</table></section>`;
+  }
+  // Zhax 18-12-2026: importar uma Ordem de Compra (PDF com texto) → uma encomenda por artigo, depois de conferir
+  function poBox() {
+    const f = st.form;
+    if (f && f.kind === 'poImport') {
+      const P = f.po, dup = M.orders(st.entries).some(o => o.poNo && o.poNo === P.poNo);
+      const money = v => v === null || v === undefined ? '—' : esc(Number(v).toLocaleString(C.lang() === 'pt' ? 'pt-PT' : 'en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+      return `<div class="mt-box"><p><b>${esc(t('poNo'))}:</b> ${esc(P.poNo || '—')} · ${esc(ddmm(P.date))} · ${esc(P.supplier || '—')}${P.extDoc ? ' · ' + esc(P.extDoc) : ''}</p>
+        ${dup ? `<p class="mt-bad">${esc(t('poDup'))}</p>` : ''}${P.warnings.length ? `<p class="mt-sub">${esc(t('poWarn'))}: ${esc(P.warnings.join(', '))}</p>` : ''}
+        <div style="overflow-x:auto"><table class="mt-t"><tr><td></td><td><b>${esc(t('poArt'))}</b></td><td><b>${esc(t('ordName'))}</b></td><td><b>${esc(t('qty'))}</b></td><td><b>${esc(t('poDelivery'))}</b></td><td><b>${esc(t('poPrice'))}</b></td><td><b>${esc(t('poTotal'))}</b></td></tr>
+        ${P.lines.map((x, i) => `<tr><td><input type="checkbox" data-mf="sel_${i}" ${f['sel_' + i] !== false ? 'checked' : ''}></td><td>${esc(x.article)}</td><td>${esc(x.description)}${x.dims ? ' · ' + esc(x.dims) : ''}${catMatch(x) ? `<div class="mt-sub">✓ ${esc(t('poInCat'))}: ${esc(catMatch(x).name)}</div>` : `<label class="mt-sub"><input type="checkbox" data-mf="cat_${i}" ${f['cat_' + i] !== false ? 'checked' : ''}> ${esc(t('poToCat'))}</label>`}</td><td class="mt-n">${esc(nf(x.qty))} ${esc(x.unit || '')}</td><td>${esc(ddmm(x.delivery))}</td><td class="mt-n">${money(x.unitPrice)}</td><td class="mt-n">${money(x.total)}</td></tr>`).join('') || `<tr><td colspan="7">—</td></tr>`}</table></div>
+        <p class="mt-sub">${esc(t('poTotalDoc'))}: ${money(P.total)} ${esc(P.currency || '')} · ${esc(t('poNote'))} ${esc(t('poCatNote'))}</p>${byF(f)}${saveBtns('savepo')}</div>`;
+    }
+    return st.form ? '' : `<label class="btn">📄 ${esc(t('poImport'))}<input type="file" id="poFile" accept="application/pdf,.pdf,.xlsx,.xls,.csv" hidden></label><p class="mt-sub">${esc(t('poImportNote'))}</p>`;
+  }
+  const catMatch = x => { const k = v => String(v || '').toLowerCase().replace(/\s+/g, ' ').trim(); return M.consCatalog(st.entries).find(c => k(c.name) === k(x.description)) || null; };
+  async function poRead(file) {
+    if (!window.POImport) return C.toast(t('poFail'));
+    try {
+      // Zhax 23-12-2026: também Excel (ordem de compra, lista de artigos ou catálogo)
+      const isPdf = /\.pdf$/i.test(file.name || '') || file.type === 'application/pdf';
+      let P;
+      if (isPdf) P = window.POImport.parsePO(await window.POImport.readPdf(file));
+      else { if (!window.XLSX) return C.toast(t('poFail')); const wb = window.XLSX.read(new Uint8Array(await file.arrayBuffer()), { type: 'array' });
+        P = window.POImport.parseSheet(window.XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true, defval: '' })); }
+      if (!P.lines.length) return C.toast(t('poNoLines'));
+      st.form = { kind: 'poImport', po: P, by: C.operator ? C.operator() : '' }; C.render();
+    } catch (e) { C.toast(t('poFail')); }
+  }
+  document.addEventListener('change', e => { if (e.target && e.target.id === 'poFile' && e.target.files && e.target.files[0]) { poRead(e.target.files[0]); e.target.value = ''; } });
+  async function savePo() {
+    const f = st.form, P = f.po, sel = P.lines.map((x, i) => Object.assign({ i }, x)).filter(x => f['sel_' + x.i] !== false), pick = sel.filter(x => x.qty > 0);
+    const toCat = sel.filter(x => !catMatch(x) && f['cat_' + x.i] !== false);
+    if (!pick.length && !toCat.length) return errs(['qty']);
+    const s = sh(), now = Date.now();
+    const unitOf = u => { const k = String(u || '').toLowerCase().replace(/[^a-z]/g, ''); return M.UNITS.indexOf(k) >= 0 ? k : ({ und: 'un', unid: 'un', uni: 'un', pc: 'un', pcs: 'un', lt: 'l', ltr: 'l', mt: 'm', cxs: 'cx', pares: 'par' }[k] || 'un'); };
+    try {
+      for (const x of toCat) await C.add({ prodDay: s.day, period: s.period, shift: s.day + '/' + s.period, crew: C.crewOf(s.day, s.period), t: now, date: today(), time: hhmm(now),
+        kind: 'consItem', itemId: 'ci-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: x.description, dims: x.dims || '', descr: [x.article, P.supplier].filter(Boolean).join(' · '),
+        unit: unitOf(x.unit), required: null, source: P.source || 'pdf', by: f.by });
+      if (toCat.length) await reload();
+      for (const x of pick) {
+        const c = catMatch(x);
+        await C.add({ prodDay: s.day, period: s.period, shift: s.day + '/' + s.period, crew: C.crewOf(s.day, s.period), t: now, date: today(), time: hhmm(now),
+          kind: 'consOrder', name: x.description, descr: [x.article, x.refs.join(' · ')].filter(Boolean).join(' · '), qty: x.qty, glose: '', comment: [P.supplier, x.delivery ? t('poDelivery') + ' ' + ddmm(x.delivery) : ''].filter(Boolean).join(' · '),
+          itemId: c ? c.itemId : null, poNo: P.poNo, poDate: P.date || null, supplier: P.supplier, extDoc: P.extDoc || null, article: x.article, unit: x.unit, delivery: x.delivery || null,
+          unitPrice: x.unitPrice, lineTotal: x.total, currency: P.currency || null, costCentre: x.costCentre || null, source: 'pdf', by: f.by });
+      }
+    } catch (e) { C.toast(t('saveFailed')); return; }
+    if (f.by) C.setOperator(f.by);
+    st.form = null; await reload(); C.toast(t('poSaved', { n: pick.length }) + (toCat.length ? ' · ' + t('poCatSaved', { n: toCat.length }) : '')); C.render();
   }
   async function saveMove() {
     const f = st.form, q = M.num(f.qty), d = q === null || isNaN(q) ? null : (f.dir === '-' ? -Math.abs(q) : Math.abs(q));
@@ -864,7 +929,7 @@ window.MaintUI = function (C) {
     } catch (e) { C.toast(t('saveFailed')); return; }
     await save({ kind: 'shift', tasks, notes: f.notes.trim(), by: f.by.trim() }, jobs.length ? t('saved') + ' ' + t('pmJobsPlanned', { n: jobs.length }) : null);
   }
-  const SAVE = { savemove: saveMove, saveorder: saveOrder, savesecin: saveSecIn, savesecout: saveSecOut, saverfawait: saveRfAwait, saverfstart: saveRfStart, saverfend: saveRfEnd, saverfcare: saveRfCare,
+  const SAVE = { savepo: savePo, savemove: saveMove, saveorder: saveOrder, savesecin: saveSecIn, savesecout: saveSecOut, saverfawait: saveRfAwait, saverfstart: saveRfStart, saverfend: saveRfEnd, saverfcare: saveRfCare,
     savercplan: saveRcPlan, savercwork: saveRcWork, savercdone: saveRcDone, saveshift: saveShift, saveitem: saveItem,
     savestop: saveStop, savework: saveWork, savepm: savePm, savepmup: savePmUp, saverchk: saveRollCheck, saverchg: saveRollChange, savecons: saveCons,
     savebrush: saveBrush, savemeas: saveMeasure, saverset: saveRollSet, savenote: saveNote, savepmdone: savePmDone };
@@ -874,7 +939,11 @@ window.MaintUI = function (C) {
     const a = el.dataset.mact, v = el.dataset.v, uid = el.dataset.uid;
     if (a === 'tab') { st.tab = v; st.form = null; st.act = null; if (C.open) C.open(); keep(); return; }
     if (a === 'new') { newForm(v, uid); keep(); return; }
-    if (a === 'secin') { newForm('secLogin', v); keep(); return; }
+    if (a === 'secin') { if (C.who) { st.form = { kind: 'secGate', sec: v, whopin: '' }; keep(); return; } newForm('secLogin', v); keep(); return; }
+    if (a === 'secgate' && st.form && st.form.kind === 'secGate') {
+      const w = await C.who(st.form.whopin); if (w.err) return C.toast(w.err);
+      const sec = st.form.sec; newForm('secLogin', sec); Object.assign(st.form, { by: w.title, byRole: w.role, gated: true }); keep(); return;
+    }
     if (a === 'secout') { newForm('secLogout', v); keep(); return; }
     if (a === 'secpick' && st.form && st.form.kind === 'secLogin') { const L = st.form[v], i = L.indexOf(uid); if (el.checked && i < 0) L.push(uid); if (!el.checked && i >= 0) L.splice(i, 1); return; }
     if (a === 'bdadd' && st.form && st.form.bds) { st.form.bds.push({ mill: '', description: '', consumables: '', techs: '', eta: '' }); keep(); return; }
@@ -920,7 +989,7 @@ window.MaintUI = function (C) {
       await save({ kind: 'void', voids: x.uid, voidsKind: target ? target.kind : null, reason: String(x.reason).trim(), by: String(x.by).trim() }, t('voided'));
       st.sh = s0; C.render(); return;
     }
-    if (SAVE[a] && st.form && C.who) {   // PIN → título da função (e quem fez / responsável)
+    if (SAVE[a] && st.form && C.who && !st.form.gated) {   // PIN → título da função (e quem fez / responsável)
       const w = await C.who(st.form.whopin || st.form.pin); if (w.err) return C.toast(w.err);
       st.form.by = w.title; st.form.byRole = w.role;
       if ('doneBy' in st.form && !String(st.form.doneBy || '').trim()) st.form.doneBy = w.title;

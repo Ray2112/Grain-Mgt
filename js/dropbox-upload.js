@@ -7,7 +7,9 @@
     if (!o.accessToken) throw new Error('accessToken em falta');
     if (typeof o.path !== 'string' || o.path.charAt(0) !== '/') throw new Error('caminho inválido (deve começar por /)');
     if (typeof o.content !== 'string') throw new Error('conteúdo tem de ser texto');
-    const arg = { path: o.path, mode: 'overwrite', mute: true, strict_conflict: false };
+    // keep: só cria (dia sem registos) — nunca escreve por cima do ficheiro que outro telemóvel já enviou
+    const arg = o.keep ? { path: o.path, mode: 'add', autorename: false, mute: true, strict_conflict: false }
+      : { path: o.path, mode: 'overwrite', mute: true, strict_conflict: false };
     return {
       url: 'https://content.dropboxapi.com/2/files/upload',
       method: 'POST',
@@ -19,7 +21,9 @@
       body: o.content
     };
   }
-  const api = { buildUploadRequest };
+  // Resposta 409 «conflict» a um pedido keep: o ficheiro já existe e fica como está (não é falha)
+  function keptExisting(status, text) { return status === 409 && /conflict/.test(String(text || '')); }
+  const api = { buildUploadRequest, keptExisting };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.DropboxUpload = api;
 })(typeof window !== 'undefined' ? window : this);

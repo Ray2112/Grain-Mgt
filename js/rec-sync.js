@@ -16,7 +16,7 @@
   };
   const redirect = () => location.origin + location.pathname.replace(/index\.html$/i, '');
   const configured = () => !!(cfg().appKey && A() && U() && R() && L());
-  const signedIn = () => { const s = ls.get(KEY, null); return !!(s && s.refreshToken); };
+  const signedIn = () => A().linked(ls.get(KEY, null));
   let ctx = { deviceId: null, site: '' };
 
   async function signIn() {
@@ -51,18 +51,22 @@
   function signOut() { ls.del(KEY); }
   async function token() {
     const s = ls.get(KEY, null);
-    if (!s || !s.refreshToken) return null;
+    if (!A().linked(s)) return null;
     if (s.accessToken && s.expiresAt - SKEW > Date.now()) return s.accessToken;
     const req = A().buildRefreshRequest({ appKey: cfg().appKey, refreshToken: s.refreshToken });
     const r = await fetch(req.url, { method: req.method, headers: req.headers, body: req.body });
-    if (!r.ok) throw new Error('renovação recusada (' + r.status + ')');
-    const next = Object.assign({}, s, A().parseTokenResponse(await r.json(), Date.now()));
+    const json = await r.json().catch(() => null);
+    if (!r.ok) {
+      if (A().isRefused(r.status, json)) ls.set(KEY, Object.assign({}, s, { refused: true }));
+      throw new Error('renovação recusada (' + r.status + ')');
+    }
+    const next = Object.assign({}, s, A().parseTokenResponse(json, Date.now()));
     if (!next.refreshToken) next.refreshToken = s.refreshToken;
     ls.set(KEY, next);
     return next.accessToken;
   }
 
-  let timer = null, busy = false, again = false;
+  let timer = null, busy = false, again = false, tried = false;   // tried: já houve uma tentativa desde que a app abriu
   function schedule() {
     if (!configured() || !signedIn()) return;
     clearTimeout(timer);
@@ -79,6 +83,7 @@
       const data = await root.DB.exportAll();
       const tok = await token();
       if (!tok) throw new Error('sem sessão');
+      const arch = archive(); if (arch) await arch.state();
       const now = Date.now(), yd = new Date(now - 24 * 3600000);
       const yesterday = L().shiftOf(L().today(yd), L().nowTime(yd)).date;
       const fin = { now, dayEnd: R().dayEnd, sentGen };
@@ -90,18 +95,22 @@
         for (const day of R().pendingDays(built, dir, sent, fin)) {
           const path = R().dayPath(dir, day), f = built.files[day];
           try {
-            const req = U().buildUploadRequest({ accessToken: tok, path, content: JSON.stringify(f.file) });
+            const mg = await joinDay(arch, f.file, path, day, sent);
+            if (mg.same && fin.dayEnd(day) <= mg.remoteAt) { sent[path] = f.hash; sentGen[path] = mg.remoteAt; continue; }
+            const req = U().buildUploadRequest({ accessToken: tok, path, content: JSON.stringify(mg.file), keep: !mg.file.manifest.total });
             const r = await fetch(req.url, { method: req.method, headers: req.headers, body: req.body });
-            if (!r.ok) throw new Error('HTTP ' + r.status);
+            if (!r.ok && !(!mg.file.manifest.total && U().keptExisting(r.status, await r.text()))) throw new Error('HTTP ' + r.status);
             sent[path] = f.hash; sentGen[path] = Date.parse(f.file.generatedAt); ok++;
           } catch (e) { failed++; lastErr = day + ': ' + (e && e.message || e); }
         }
       }
+      if (arch) { try { await arch.run(tok, !failed); } catch (e) { failed++; lastErr = 'cópia: ' + (e && e.message || e); } }
       // estado dos silos (só quando muda; o exportedAt não entra na comparação)
       if (cfg().silosStatusPath) {
         const body = silosStatus(data, new Date(now).toISOString());
         const h = hashText(JSON.stringify(Object.assign({}, body, { exportedAt: '' })));
-        if (ls.get(SILOS_SENT, null) !== h) {
+        // telemóvel sem nenhum movimento de silo (novo ou com os dados apagados): não apaga o stock enviado por outro
+        if (body.events.length && ls.get(SILOS_SENT, null) !== h) {
           try {
             const req = U().buildUploadRequest({ accessToken: tok, path: cfg().silosStatusPath, content: JSON.stringify(body) });
             const r = await fetch(req.url, { method: req.method, headers: req.headers, body: req.body });
@@ -114,7 +123,8 @@
     ls.set(SENT, sent); ls.set(GEN, sentGen);
     const t0 = new Date().toISOString();
     ls.set(STATUS, { lastTryAt: t0, lastOkAt: failed ? (prev.lastOkAt || null) : t0, sentNow: ok, failed, lastError: failed ? lastErr : null, undated });
-    busy = false;
+    busy = false; tried = true;
+    if (ctx.onDone) { try { ctx.onDone(); } catch (e) { console.warn('recSync', e); } }
     if (again) { again = false; schedule(); }
     return { ok, failed, lastErr };
   }
@@ -125,7 +135,7 @@
   const SILOS_SENT = 'grain-mgt.silosSent.v1';
   function silosStatus(data, nowIso) {
     const real = x => x && !x.test;
-    const main = (data.settings || []).filter(s => s && s.key === 'main');
+    const all = (data.settings || []).filter(s => s && s.key === 'main'), main = root.Archive ? root.Archive.cleanCopy({ settings: all }).settings : all;   // sem PIN
     return { kind: 'silos-status', schema: 1, writer: 'grain-mgt', writerVersion: L().APP_VERSION, app: 'moagem-app', format: data.format,
       exportedAt: nowIso, settings: main, events: (data.events || []).filter(real), sevents: (data.sevents || []).filter(real) };
   }
@@ -136,15 +146,39 @@
     if (!signedIn()) return { kind: 'off' };
     const st = status();
     if (st.failed) return { kind: 'failed', error: st.lastError || '' };
+    if (!tried) return null;   // ao abrir, o envio automático corre primeiro; só avisa se não resolver
     const yd = new Date(Date.now() - 24 * 3600000);
     const day = L().shiftOf(L().today(yd), L().nowTime(yd)).date;
     if (!ls.get(SENT, {})[R().dayPath(cfg().recordsDir, day)]) return { kind: 'unsent', day };
     return null;
   }
+  // Zhax 23-12-2026: cópia semanal, protecção e limpeza (js/archive.js). A leitura usa a ligação de leitura (Mill-App-Read).
+  const APP_DIR = '/Apps/Mill-App-Sync', MERGED = 'grain-mgt.recMerged.v1';
+  let arc = null;
+  function archive() {
+    if (arc || !root.Archive || !root.DB || !root.DB.clearCopied || !ctx.deviceId) return arc;
+    arc = root.Archive.make({ app: 'moagem-app', tag: 'FMO_GrainMgt', stores: R().STORES, stockStores: ['lots', 'events'], settings: 'settings',
+      keyOf: s => s === 'events' || s === 'monitor' ? 'seq' : s === 'lots' || s === 'sevents' ? 'id' : 'uid', version: L().APP_VERSION, deviceId: () => ctx.deviceId,
+      stateGet: () => root.DB.getSetting('archive', null), stateSet: v => root.DB.setSetting('archive', v), exportAll: root.DB.exportAll, clear: root.DB.clearCopied,
+      restore: root.DB.importAll, valid: L().validBackup, today: () => L().shiftOf(L().today(), L().nowTime()).date, dayOf: (s, r) => R().dayOf(r, L().shiftOf),
+      siloState: ctx.siloState, onCleared: ctx.onCleared, read: p => readFile(APP_DIR + p) });
+    return arc;
+  }
+  async function readFile(path) { try { return await root.FeedSync.fetchJson(path); } catch (e) { if (e && e.message === 'FILE_MISSING') return null; throw e; } }
+  // Primeiro envio de um dia por este telemóvel, ou dia cujas leituras já saíram da app: junta-se ao que está no Dropbox, nunca o substitui
+  async function joinDay(arch, file, path, day, sent) {
+    const merged = ls.get(MERGED, {});
+    if (!file.manifest.total || !root.Archive || !root.FeedSync || (sent[path] && !merged[path] && !(arch && arch.needsMerge(day)))) return { file };
+    if (!root.FeedSync.configured() || !root.FeedSync.signedIn()) { if (sent[path] || (arch && arch.needsMerge(day))) throw new Error('falta a ligação de leitura'); return { file }; }
+    const remote = await readFile(APP_DIR + path), m = root.Archive.mergeDay(file, remote, R().STORES, (s, r) => r.uid, R().hashOf);
+    if (m.extra) { merged[path] = 1; ls.set(MERGED, merged); }
+    return { file: m.file, same: !!(remote && remote.manifest && remote.manifest.contentHash === m.file.manifest.contentHash), remoteAt: remote ? Date.parse(remote.generatedAt) : 0 };
+  }
   function setContext(c) { ctx = Object.assign({}, ctx, c || {}); }
   if (root.document) {
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') schedule(); });
+    if (root.addEventListener) root.addEventListener('online', schedule);   // a rede voltou: envia o que ficou pendente
     setInterval(schedule, 15 * 60000);
   }
-  root.RecSync = { configured, signedIn, signIn, signOut, handleReturn, schedule, sync, status, issue, setContext, silosStatus };
+  root.RecSync = { configured, signedIn, signIn, signOut, handleReturn, schedule, sync, status, issue, setContext, silosStatus, archive };
 })(typeof window !== 'undefined' ? window : this);

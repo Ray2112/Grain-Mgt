@@ -510,6 +510,26 @@
     });
     return { awaiting, fluting, toTest, done: done.sort((x, y) => y.careT - x.careT) };
   }
+  // Zhax 23-12-2026: registo de todos os rolos (IDs das Definições dos rolos + os que entraram na reestriagem) e o histórico de
+  // reestriagem de cada um, guardado até o rolo ser abatido (estado «abater»)
+  function rollRegister(passages, entries) {
+    const eff = effective(entries).slice().sort(byTime), flow = rollFlow(entries), map = {};
+    const add = (id, passage) => { const k = txt(id); if (!k) return null; map[k] = map[k] || { rollId: k, passage: passage || '', flutes: [] }; if (passage && !map[k].passage) map[k].passage = passage; return map[k]; };
+    (passages || []).forEach(p => { const ids = rollIdsOf(p.id, entries), lab = p.lineId + ' ' + p.name; add(ids.fast, lab); add(ids.slow, lab); });
+    const aw = eff.filter(e => e.kind === 'rollAwait');
+    aw.forEach(a => add(a.rollId, a.passage));
+    const ends = eff.filter(e => e.kind === 'rollFluteEnd'), cares = eff.filter(e => e.kind === 'rollCare');
+    eff.filter(e => e.kind === 'rollFlute').forEach(f => { const r = add(f.rollId); if (!r) return; const end = ends.find(x => x.fluteUid === f.uid), care = cares.filter(c => c.fluteUid === f.uid).pop();
+      r.flutes.push({ uid: f.uid, startT: f.startT || f.t, endT: end ? end.endT : null, result: care ? care.result : null, by: f.by }); });
+    const lastAw = id => aw.filter(a => txt(a.rollId) === id).pop();
+    return Object.keys(map).sort().map(k => {
+      const r = map[k], la = lastAw(k);
+      const status = la && la.state === 'discard' ? 'discard' : flow.fluting.some(x => txt(x.roll.rollId) === k) ? 'fluting' : flow.toTest.some(x => txt(x.roll.rollId) === k) ? 'toTest'
+        : flow.awaiting.some(x => txt(x.rollId) === k) ? 'awaiting' : 'inMill';
+      const last = r.flutes[r.flutes.length - 1];
+      return Object.assign(r, { status, lastResult: last ? last.result : null });
+    });
+  }
   // ---------- v2.20.0: troca de rolos — planeadas (até resolvidas) → em troca → feita ----------
   function changeFlow(entries) {
     const eff = effective(entries).slice().sort(byTime);
@@ -563,7 +583,7 @@
   }
   const orders = entries => effective(entries).filter(e => e.kind === 'consOrder').sort((a, b) => b.t - a.t);
 
-  const api = { pmToDate, validateStockMove, consStock, validateOrder, orders, secLog, validateLogout, ROLL_STATE, CARE_RESULTS, validateRollAwait, rollFlow, changeFlow, KIND_PREFIX, codeInKind, codesForKind, validatePmDone, pmDoneRecords, KINDS, CATEGORIES, WORK_TYPES, PM_STATUS, PM_UPDATES, ROLL_COND, ROLL_REASONS, BRUSH_STATES, NOTE_TOPICS, UNITS,
+  const api = { rollRegister, pmToDate, validateStockMove, consStock, validateOrder, orders, secLog, validateLogout, ROLL_STATE, CARE_RESULTS, validateRollAwait, rollFlow, changeFlow, KIND_PREFIX, codeInKind, codesForKind, validatePmDone, pmDoneRecords, KINDS, CATEGORIES, WORK_TYPES, PM_STATUS, PM_UPDATES, ROLL_COND, ROLL_REASONS, BRUSH_STATES, NOTE_TOPICS, UNITS,
     num, addDays, daysBetween, weekOf, weekRange, validWeek, catOfCode, codesFor, findCode, effective, cleanParts,
     STOP_KINDS, KIND_CAT, SHIFT_TASKS, TASK_NEEDS_DESC, validateConsItem, consCatalog, minsBetween, validateShift, validateStop, validateWork, validatePmJob, validatePmUpdate, validateRollCheck, validateRollChange, validateRollMeasure,
     validateBrushCheck, validateRollConfig, validateNote, validateConsumable,

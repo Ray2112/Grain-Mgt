@@ -209,7 +209,7 @@
       : '<label>' + esc(t('hm_role')) + ' *<select id="hm_grp"><option value="">—</option>' + Object.keys(ROLE_GROUPS).map(function (g) { return '<option value="' + g + '">' + esc(t('hmg_' + g)) + '</option>'; }).join('') + '</select></label>' +
         '<label>' + esc(t('pin')) + ' *<input id="hm_pin" type="password" maxlength="4" autocomplete="off"></label><button type="button" class="btn primary block" data-action="hm-login">' + esc(t('hm_login')) + '</button>' +
         (noPins() ? '<p class="small muted">' + esc(t('pin_first')) + '</p>' : '')) + '<p class="small muted">' + esc(t('hm_note')) + '</p></div>';
-    return h + dashCard() + weekCard();
+    return restoreCard() + h + dashCard() + weekCard();
   }
   // Zhax 18-12-2026 (tarde): painel na página inicial, próprio dos silos (stock, ocupação, estado do grão, entradas/saídas, lotes)
   function dashCard() {
@@ -731,10 +731,10 @@
 
   // ---------------- silos ----------------
   // Estado de armazenagem de um silo (SOP-OPS-002) / storage status of a silo
-  function siloSt(s) {
+  function siloSt(s, recs) {
     const c = L.siloContents(s.id, S.events);
     const byId = {}; S.lots.forEach(function (l) { byId[l.id] = l; });
-    return Object.assign(L.siloStatus({ siloId: s.id, recs: S.mon, sevents: S.sev.filter(function (e) { return e.silo === s.id; }),
+    return Object.assign(L.siloStatus({ siloId: s.id, recs: recs || S.mon, sevents: S.sev.filter(function (e) { return e.silo === s.id; }),
       lots: c.lots.map(function (id) { return byId[id]; }).filter(Boolean), emptyStamp: c.lastEmpty ? L.recStamp(c.lastEmpty) : null,
       st: S.settings.st, now: { date: L.today(), time: L.nowTime() }, kg: c.kg }), { kg: c.kg, lots: c.lots });
   }
@@ -781,7 +781,7 @@
   function silosView() {
     if (!S.settings.silos.length) return '<p class="warn">' + esc(t('no_silos')) + '</p>';
     const lotsById = {}; S.lots.forEach(function (l) { lotsById[l.id] = l; });
-    let h = '<button class="btn primary block" data-action="discharge">' + esc(t('act_out')) + '</button>' + reconCard() + fifoCard() + tempLegend();
+    let h = '<button class="btn primary block" data-action="discharge">' + esc(t('act_out')) + '</button>' + reconCard() + (DR ? DR.card() : '') + fifoCard() + tempLegend();
     S.settings.silos.forEach(function (s) {
       const ss = siloSt(s), c = { kg: ss.kg, lots: ss.lots };
       const bs = L.binState(s, S.events), cap = bs.cap;
@@ -915,14 +915,12 @@
     if (!window.FeedSync || !window.FeedSync.configured() || !window.BinsFeed) return h + '</div><p class="small muted">' + esc(FEED_MSG.FEED_NOT_CONFIGURED) + '.</p></div>';
     h += '<button type="button" class="btn small" data-action="recon-refresh"' + (r && r.loading ? ' disabled' : '') + '>' + esc(r && r.loading ? t('rc_reading') : t('bm_read')) + '</button></div>';
     const status = r && (r.status || r.last);
-    const month = L.today().slice(0, 7);
-    const mtd = function (bin) { return S.events.filter(function (e) { return e.type === 'OUT' && e.bin === bin && !e.test && String(e.date || '').slice(0, 7) === month; }).reduce(function (a, e) { return a + (Number(e.kg) || 0); }, 0); };
     const bins = status && status.bins ? status.bins : DIRTY_BINS.map(function (b) { return { id: b }; });
-    h += '<table class="tbl"><tr><th></th><th>' + esc(t('bm_type')) + '</th><th>' + esc(t('bm_grade')) + '</th><th>kg</th><th>%</th><th>' + esc(t('bm_mtd')) + '</th></tr>' +
+    h += '<table class="tbl"><tr><th></th><th>' + esc(t('bm_type')) + '</th><th>' + esc(t('bm_grade')) + '</th><th>kg</th><th>%</th></tr>' +   /* Zhax 23-12-2026: sem a coluna MTD */
       bins.map(function (b) {
         const cap = Number(b.binCapKg) || null, kg = typeof b.kg === 'number' ? b.kg : null;
         return '<tr><td class="strong">' + esc(b.id) + '</td><td>' + esc(b.colour || '—') + '</td><td>' + esc(b.grade || '—') + '</td><td class="n">' + (kg === null ? '—' : fmtKg(kg)) +
-          '</td><td class="n">' + (kg !== null && cap ? Math.round(kg / cap * 1000) / 10 + ' %' : '—') + '</td><td class="n">' + fmtKg(mtd(b.id)) + '</td></tr>';
+          '</td><td class="n">' + (kg !== null && cap ? Math.round(kg / cap * 1000) / 10 + ' %' : '—') + '</td></tr>';
       }).join('') + '</table>';
     return h + '</div>';
   }
@@ -934,7 +932,7 @@
     // Zhax 18-12-2026: só os silos com milho (os vazios não são analisados)
     const every = S.settings.silos.map(function (s) { return { s: s, ss: siloSt(s) }; });
     const all = every.filter(function (x) { return withMaize(x.s, x.ss); }), skipped = every.filter(function (x) { return !withMaize(x.s, x.ss); }).map(function (x) { return x.s.id; });
-    let h = window.__tempTrend ? window.__tempTrend.card(S.temps) : '';
+    let h = window.__tempTrend ? window.__tempTrend.card(S.temps, all.map(function (x) { return x.s.id; })) : '';
     h += '<p class="small muted">' + esc(t('mon_only_maize', { n: all.length })) + (skipped.length ? ' ' + esc(t('mon_skipped', { s: skipped.join(', ') })) : '') + '</p>';   // 0.13.0: tendência do mês (silo-temps.json do pipeline)
     all.forEach(function (x) {
       const s = x.s, ss = x.ss;
@@ -969,12 +967,12 @@
     const hist = S.mon.filter(function (r) { return ids.indexOf(r.silo) >= 0; }).sort(function (a, b) { return L.recStamp(b) < L.recStamp(a) ? -1 : 1; }).slice(0, 40);
     h += '<h2>' + esc(t('mon_history')) + '</h2>' + monCharts(all);
     h += hist.length ? '<details class="card"><summary><b>' + esc(t('mon_list')) + '</b> (' + hist.length + ')</summary>' + hist.map(monRow).join('') + '</details>' : '<p class="muted">' + esc(t('no_insp')) + '</p>';
-    const closed = S.sev.filter(function (e) { return e.status === 'CLOSED'; }).slice(-10).reverse();
+    const closed = S.sev.filter(function (e) { return e.status === 'CLOSED' && ids.indexOf(e.silo) >= 0; }).slice(-10).reverse();
     if (closed.length) h += '<h2>' + esc(t('events_closed')) + '</h2>' + closed.map(function (e) { return '<div class="card small"><b>' + esc(e.silo) + '</b> · ' + esc(e.date) + ' → ' + esc(lt(e.closedAt).slice(0, 10)) + ' · ' + esc(t('lv_' + e.level)) + '<div>' + esc(t('cause')) + ': ' + esc(e.cause) + ' — ' + esc(e.closedBy) + '</div></div>'; }).join('');
     return h;
   }
   // Zhax 18-12-2026: silo com milho = cereal Milho e quantidade > 0 no registo deste telemóvel
-  function withMaize(s, ss) { return !!(s && s.cereal && s.grade && (s.cereal !== 'Milho' || s.colour) && ss && ss.kg > 0); }   // Zhax 18-12 (tarde): só silos com conteúdo atribuído (cereal, cor, grau) e quantidade
+  function withMaize(s, ss) { return !!(s && s.cereal === 'Milho' && s.grade && (s.cereal !== 'Milho' || s.colour) && ss && ss.kg > 0); }   // Zhax 18-12 (tarde): só silos com conteúdo atribuído (cereal, cor, grau) e quantidade
   // Zhax 18-12-2026: histórico em gráfico — por silo com milho, temperatura máxima (voltas e semanal) dos últimos 30 dias,
   // ponto na cor do nível; humidade semanal por baixo. Só o que foi registado (sem pontos inventados).
   function monCharts(all) {
@@ -1450,7 +1448,7 @@
   }
   function prodReport() {
     const x = repData(), r = x.r, kpi = function (v, l) { return '<div class="kpi"><div class="big2">' + v + '</div><div class="small muted">' + esc(l) + '</div></div>'; };
-    return '<div class="card stack"><h2>' + esc(t('rp_title')) + '</h2><div class="grid2"><label>' + esc(t('rec_day')) + '<input type="date" id="repday" value="' + esc(x.day) + '"></label>' +
+    return '<div class="card stack"><h2>' + esc(t('rp_title')) + '</h2>' + goneNote(x.day) + '<div class="grid2"><label>' + esc(t('rec_day')) + '<input type="date" id="repday" value="' + esc(x.day) + '"></label>' +
       '<label>' + esc(t('rp_shift')) + '<select id="repwin"><option value="">' + esc(t('rp_whole')) + '</option><option value="D"' + (x.win === 'D' ? ' selected' : '') + '>' + esc(t('rp_D')) + '</option><option value="N"' + (x.win === 'N' ? ' selected' : '') + '>' + esc(t('rp_N')) + '</option></select></label></div>' +
       '<div class="grid2">' + kpi(r.intake.trucks + ' · ' + fmtKg(r.intake.kg), t('rp_intake')) + kpi(r.discharge.n + ' · ' + fmtKg(r.discharge.kg), t('rp_out')) +
         kpi(r.transfer.n + ' · ' + fmtKg(r.transfer.kg), t('rp_tr')) + kpi(r.stops.n + ' · ' + r.stops.min + ' min', t('rp_stops')) + '</div>' +
@@ -1467,9 +1465,11 @@
     const k = S.sub.report;
     if (k === 'prod') return prodReport() + week7('prod') + recordsView() + exportView();
     const day = S.repDay || L.shiftOf(L.today(), L.nowTime()).date, win = S.repWin || '';
-    const head = '<div class="card stack"><h2>' + esc(t('rp_title')) + ' · ' + esc(t('sb_report_' + k)) + '</h2><div class="grid2"><label>' + esc(t('rec_day')) + '<input type="date" id="repday" value="' + esc(day) + '"></label>' +
+    const head = '<div class="card stack"><h2>' + esc(t('rp_title')) + ' · ' + esc(t('sb_report_' + k)) + '</h2>' + goneNote(day) + '<div class="grid2"><label>' + esc(t('rec_day')) + '<input type="date" id="repday" value="' + esc(day) + '"></label>' +
       (k === 'fssc' ? '' : '<label>' + esc(t('rp_shift')) + '<select id="repwin"><option value="">' + esc(t('rp_whole')) + '</option><option value="D"' + (win === 'D' ? ' selected' : '') + '>' + esc(t('rp_D')) + '</option><option value="N"' + (win === 'N' ? ' selected' : '') + '>' + esc(t('rp_N')) + '</option></select></label>') + '</div></div>';
-    return head + (k === 'qc' ? qcReport(day, win) : k === 'maint' ? maintReport(day, win) : fsscReport(day)) + week7(k);
+    // Zhax 23-12-2026: Excel também para CQ, Manutenção e FSSC, como na Moagem de Milho
+    const xbtn = '<div class="card"><button type="button" class="btn primary block" data-action="sec-xlsx" data-k="' + k + '">' + esc(t('rp_xlsx')) + '</button></div>';
+    return head + (k === 'qc' ? qcReport(day, win) : k === 'maint' ? maintReport(day, win) : fsscReport(day)) + xbtn + week7(k);
   }
   const kpiBox = function (v, l) { return '<div class="kpi"><div class="big2">' + v + '</div><div class="small muted">' + esc(l) + '</div></div>'; };
   const pct1 = function (v) { return typeof v === 'number' && isFinite(v) ? String(Math.round(v * 10) / 10).replace('.', ',') + ' %' : '—'; };
@@ -1574,6 +1574,45 @@
     add(t('rp_all'), [[t('date'), t('time'), t('rp_cat'), t('rp_desc')]].concat(r.items.map(function (i) { return [i.rec.date, i.rec.time, window.GrainBook.catName(i.cat, I18n.lang), window.GrainBook.text(i, I18n.lang, fmtKg)]; })));
     X.writeFile(wb, x.day + (x.win ? '_' + (I18n.lang === 'en' ? (x.win === 'D' ? 'Day' : 'Night') : (x.win === 'D' ? 'Dia' : 'Noite')) : '') + (I18n.lang === 'en' ? '_Silos_Report.xlsx' : '_Silos_Relatorio.xlsx'));
   }
+  function secXlsx(k) {
+    const X = window.XLSX; if (!X) return;
+    const day = S.repDay || L.shiftOf(L.today(), L.nowTime()).date, win = k === 'fssc' ? '' : (S.repWin || ''), en = I18n.lang === 'en', b = function (pt, e) { return en ? e : pt; };
+    const wb = X.utils.book_new(), add = function (n, rows) { X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet(rows), String(n).replace(/[:\\/?*\[\]]/g, '-').slice(0, 31)); };
+    const per = win === 'D' ? t('rp_D') : win === 'N' ? t('rp_N') : t('rp_whole'), title = [(en ? 'FMO - Grain Silos — ' : 'FMO - Silo Cereais — ') + t('rp_title') + ' · ' + t('sb_report_' + k), k === 'fssc' ? day.slice(0, 7) : day, k === 'fssc' ? '' : per];
+    const dt = function (e) { return (e.date || '') + ' ' + (e.time || ''); }, sh = function (e) { return e.period === 'N' ? t('rp_N') : e.period === 'D' ? t('rp_D') : ''; };
+    if (k === 'qc') {
+      const q = qcDay(day, win);
+      add(b('Resumo', 'Summary'), [title, [], [t('rp_q_lots'), q.lots.length], [t('st_ACCEPTED'), q.acc], [t('st_HELD'), q.held], [t('st_REJECTED'), q.rej], [t('k_WEEKLY'), q.weekly], [t('k_TREAT'), q.treat], [t('rp_q_disp'), q.disp + q.override], [t('rp_q_events'), q.events]]);
+      add(b('Lotes', 'Lots'), [[t('date'), t('time'), t('lot_code'), t('supplier'), t('cereal'), t('colour'), t('net_kg'), b('Humidade %', 'Moisture %'), b('Gordura %', 'Fat %'), b('Mat. estranha %', 'Foreign matter %'), b('Partidos %', 'Broken %'), b('Doentes %', 'Diseased %'), 'Aflatoxina', 'DON', b('Grau', 'Grade'), b('Estado', 'Status')]]
+        .concat(q.lots.map(function (l) { return [l.date, l.time, l.code || l.id, l.supplier, cerName(l.cereal), l.colour || '', l.kg, l.hum, l.fat, l.fm, l.brk, l.dis, l.afla, l.don, l.grade ? gradeName(l.grade) : '', t('st_' + l.status)]; })));
+      const mon = S.mon.filter(function (r) { return r.date && inWin(r, day, win); });
+      add(b('Monitorização', 'Monitoring'), [[t('date'), t('time'), 'Silo', b('Tipo', 'Kind'), b('Resultado', 'Result'), b('Notas', 'Notes'), b('Por', 'By')]].concat(mon.map(function (r) { return [r.date, r.time, r.silo, r.kind, r.result || r.reading || r.decision || '', r.notes || '', r.by || r.responsible || '']; })));
+      if (window.Drier && DR) add(b('Secador', 'Drier'), [[b('Entrada', 'In'), 'kg', '%', b('Saída', 'Out'), 'kg', '%', 'Silo', b('Lote', 'Lot'), b('Quebra kg', 'Shrink kg'), b('Água kg', 'Water kg')]].concat(DR.loads().filter(function (x) { return x.in.date === day || (x.out && x.out.date === day); })
+        .map(function (x) { return [dt(x.in), x.in.kgIn, x.in.humIn, x.out ? dt(x.out) : '', x.out ? x.out.kgOut : '', x.out ? x.out.humOut : '', x.out ? x.out.silo : '', x.out ? x.out.lotCode || '' : '', x.shrinkKg === null ? '' : x.shrinkKg, x.waterKg === null ? '' : x.waterKg]; })));
+    } else if (k === 'maint') {
+      const mt = MU.t, E = window.Maint.effective(MU.entries()).filter(function (e) { return e.prodDay === day && (!win || e.period === win); }).sort(function (a, c) { return a.t - c.t; });
+      const of = function (kk) { return E.filter(function (e) { return e.kind === kk; }); };
+      add(b('Resumo', 'Summary'), [title, [], [mt('t_stops'), of('stop').length, of('stop').reduce(function (a, e) { return a + (Number(e.durationMin) || 0); }, 0) + ' min'], [mt('t_work'), of('work').length], [mt('t_pm'), of('pmJob').length], [mt('t_cons'), of('consumable').length]]);
+      add(b('Turno', 'Shift'), [[t('date') + ' ' + t('time'), t('rp_shift'), b('Tipo', 'Kind'), b('Detalhe', 'Detail'), b('Por', 'By')]].concat(E.filter(function (e) { return e.kind === 'mLogin' || e.kind === 'mLogout'; }).map(function (e) {
+        return [dt(e), sh(e), e.kind === 'mLogin' ? mt('slogin') : mt('slogout'), e.kind === 'mLogin' ? (e.pm || []).map(function (x) { return x.label; }).concat((e.bds || []).map(function (x) { return x.description; })).join(' | ') : (e.items || []).map(function (x) { return x.label + ': ' + x.pct + ' %'; }).join(' | '), e.by || '']; })));
+      add(mt('t_stops'), [[t('date') + ' ' + t('time'), t('rp_shift'), b('Código', 'Code'), 'min', b('Descrição', 'Description'), b('Acção', 'Action'), b('Por', 'By')]].concat(of('stop').map(function (e) { return [dt(e), sh(e), e.code || '', e.durationMin == null ? '' : e.durationMin, e.description || '', e.action || '', e.by || '']; })));
+      add(mt('t_work'), [[t('date') + ' ' + t('time'), t('rp_shift'), b('Equipamento', 'Equipment'), 'min', b('Descrição', 'Description'), b('Por', 'By')]].concat(of('work').map(function (e) { return [dt(e), sh(e), e.equipment || '', e.durationMin == null ? '' : e.durationMin, e.description || '', e.by || '']; })));
+      add(mt('t_pm'), [[t('date') + ' ' + t('time'), t('rp_shift'), b('Equipamento', 'Equipment'), b('Tarefa', 'Task'), b('Estado', 'Status'), b('Por', 'By')]].concat(E.filter(function (e) { return e.kind === 'pmJob' || e.kind === 'pmUpdate'; }).map(function (e) { return [dt(e), sh(e), e.equipment || '', e.task || '', e.kind === 'pmJob' ? b('Planeada', 'Planned') : (e.status || ''), e.by || '']; })));
+      add(mt('t_cons'), [[t('date') + ' ' + t('time'), t('rp_shift'), b('Artigo', 'Item'), b('Qtd', 'Qty'), b('Unidade', 'Unit'), b('Por', 'By')]].concat(of('consumable').map(function (e) { return [dt(e), sh(e), e.item || '', e.qty, e.unit || '', e.by || '']; })));
+    } else {
+      const F = window.Fssc, R = (window.FsscReqs || {}).REQS || [], E = FU.entries(), mo = day.slice(0, 7), today = L.shiftOf(L.today(), L.nowTime()).date, G = F.grades(E, mo), sc = F.score(R, 'grain', G);
+      add('FSSC', [title, [], [t('fs_score'), sc.score == null ? '' : sc.score + ' %'], [t('fs_graded'), sc.graded + '/' + sc.applicable], [t('fs_closed'), F.monthState(E, mo).closed ? t('yes') : t('no')]]);
+      add(b('Requisitos', 'Requirements'), [['Ref', b('Requisito', 'Requirement'), b('Nota', 'Grade'), b('Evidência', 'Evidence'), b('Acção', 'Action'), b('Prazo', 'Due')]].concat(F.applicable(R, 'grain').map(function (r) { const g = G[r.id]; return [r.ref, en ? r.en : r.pt, g ? g.grade : '', g ? g.evidence || '' : '', g ? g.action || '' : '', g ? g.due || '' : '']; })));
+      add(t('fs_actions'), [[b('Mês', 'Month'), 'Ref', b('Nota', 'Grade'), b('Acção', 'Action'), b('Prazo', 'Due'), b('Estado', 'Status')]].concat(F.actions(E, today).map(function (a) { return [a.grade.month, a.grade.reqId, a.grade.grade, a.grade.action || '', a.grade.due || '', a.done ? b('Fechada', 'Closed') : b('Aberta', 'Open')]; })));
+      add(t('fs_complaints'), [['ID', b('Recebida', 'Received'), b('Cliente', 'Customer'), b('Produto', 'Product'), b('Motivos', 'Reasons'), b('Descrição', 'Description'), b('Estado', 'Status')]].concat(F.complaints(E, today).filter(function (c) { return String(c.complaint.received || '').slice(0, 7) === mo || c.open; })
+        .map(function (c) { return [c.id, c.complaint.received || '', c.complaint.customer || '', c.complaint.product || '', F.reasonsOf(c.complaint).join(', '), c.complaint.description || '', c.open ? b('Aberta', 'Open') : b('Fechada', 'Closed')]; })));
+      const tr = F.trainings(E, today).filter(function (x) { return String(x.training.date || '').slice(0, 7) === mo; });
+      add(t('fs_training'), [[t('date'), b('Tema', 'Topic'), b('Estado', 'Status'), b('Presentes', 'Present'), '%']].concat(tr.map(function (x) { return [x.training.date, x.training.topic || '', x.state, x.present == null ? '' : x.present, x.attendancePct == null ? '' : x.attendancePct]; })));
+      const cs = F.cleanStock(E);
+      add(b('Consumíveis', 'Consumables'), [[b('Material', 'Material'), b('Unidade', 'Unit'), 'Stock', b('Mínimo', 'Minimum'), '%', b('Data', 'Date')]].concat(cs.map(function (c) { return [c.name, c.unit || '', c.stock, c.min, c.pct == null ? '' : c.pct, c.date || '']; })));
+    }
+    X.writeFile(wb, (k === 'fssc' ? day.slice(0, 7) : day) + (win ? '_' + (en ? (win === 'D' ? 'Day' : 'Night') : (win === 'D' ? 'Dia' : 'Noite')) : '') + '_' + t('sb_report_' + k).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[:\\/?*\[\]]/g, '-').replace(/\s+/g, '-') + (en ? '_Silos_Report.xlsx' : '_Silos_Relatorio.xlsx'));
+  }
   function exportView() {
     const d = L.today();
     return '<div class="card stack"><div class="grid2"><label>' + esc(t('export_from')) + '<input id="exfrom" type="date" value="' + d.slice(0, 8) + '01"></label><label>' + esc(t('export_to')) + '<input id="exto" type="date" value="' + d + '"></label></div>' +
@@ -1674,19 +1713,43 @@
   }
 
   // ---------------- envio dos registos para o Dropbox (0.7.0) ----------------
+  // Zhax 23-12-2026: uma só ligação por telemóvel. «Ligar ao Dropbox» trata do envio e da leitura, uma a seguir à outra;
+  // depois de ligado não há nada a fazer todos os dias.
+  const DX_CHAIN = 'grain-mgt.dxChain';
+  function dxLinks() { return [window.RecSync, window.FeedSync].filter(function (x) { return x && x.configured(); }); }
+  function dxNext() {
+    const x = dxLinks().filter(function (y) { return !y.signedIn(); })[0];
+    try { if (x) sessionStorage.setItem(DX_CHAIN, '1'); else sessionStorage.removeItem(DX_CHAIN); } catch (e) { /* só uma ligação de cada vez */ }
+    return x ? x.signIn() : Promise.resolve();
+  }
+  // Depois do retorno do Dropbox: segue para a ligação que falta, ou pára se esta falhou ou foi cancelada
+  function dxAfter(r) {
+    let on = false; try { on = sessionStorage.getItem(DX_CHAIN) === '1'; sessionStorage.removeItem(DX_CHAIN); } catch (e) { /* */ }
+    if (on && r && r.ok) dxNext().catch(function (e) { toast(e.message); });
+  }
+  // Zhax 23-12-2026: telemóvel sem dados e com cópia no Dropbox → oferece trazê-la de volta (js/archive.js)
+  const arcOf = function () { return window.RecSync && window.RecSync.archive ? window.RecSync.archive() : null; };
+  function restoreCard() {
+    const a = arcOf(), o = a && a.offer(); if (!o) return '';
+    return '<div class="card stack"><h2>' + esc(t('ar_title')) + '</h2><p>' + esc(tf('ar_text', { d: lt(o.at), n: o.records })) + '</p><button type="button" class="btn primary block" data-action="ar-restore">' + esc(t('ar_restore')) +
+      '</button><button type="button" class="btn" data-action="ar-decline">' + esc(t('ar_decline')) + '</button></div>';
+  }
+  // Dia cujas leituras já passaram para o Dropbox: o ecrã avisa, para ninguém ler zeros como «sem registos»
+  function goneNote(day) { const a = arcOf(); return a && a.needsMerge(day) ? '<p class="warn small">' + esc(tf('ar_gone', { d: a.info().clearedBefore })) + '</p>' : ''; }
   function recSyncCard() {
-    const R = window.RecSync;
-    if (!R || !R.configured()) return '';
-    const st = R.status();
+    const R = window.RecSync, links = dxLinks();
+    if (!links.length) return '';
+    const all = links.every(function (x) { return x.signedIn(); }), st = R.status();
     let line = t('dx_rec_none');
     if (st.lastTryAt) {
       line = st.lastOkAt ? tf('dx_rec_last', { d: lt(st.lastOkAt) }) : t('dx_rec_never');
       if (st.failed) line += ' ' + tf('dx_rec_fail', { e: st.lastError });
       if (st.undated) line += ' ' + tf('dx_rec_undated', { n: st.undated });
     }
-    return '<div class="card stack"><h2>' + esc(t('dx_rec_title')) + '</h2><p class="small muted">' + esc(R.signedIn() ? t('dx_rec_on') : t('dx_rec_off')) +
-      '</p><p class="small">' + esc(line) + '</p><div class="grid2"><button type="button" class="btn" data-action="rec-in">' + esc(t('dx_rec_connect')) + '</button>' +
-      '<button type="button" class="btn" data-action="rec-now">' + esc(t('dx_rec_now')) + '</button><button type="button" class="btn" data-action="rec-out">' + esc(t('dx_rec_disconnect')) + '</button></div></div>';
+    return '<div class="card stack"><h2>Dropbox</h2><p class="small muted">' + esc(all ? t('dx_all_on') : t('dx_all_off')) + '</p><p class="small">' + esc(line) + '</p><p class="small">' + esc(function (a) { const s = a ? a.info() : {}; return s.weekAt ? tf('ar_line', { w: s.week, d: lt(s.weekAt), n: s.weekRecords }) : t('ar_none'); }(arcOf())) + '</p>' +
+      (all ? '' : '<button type="button" class="btn primary" data-action="dx-link">' + esc(t('dx_connect')) + '</button>') +
+      '<div class="grid2">' + (R.signedIn() ? '<button type="button" class="btn" data-action="rec-now">' + esc(t('dx_rec_now')) + '</button>' : '') +
+      (links.some(function (x) { return x.signedIn(); }) ? '<button type="button" class="btn" data-action="dx-unlink">' + esc(t('dx_disconnect')) + '</button>' : '') + '</div></div>';
   }
 
   // ---------------- definições / settings ----------------
@@ -1703,9 +1766,7 @@
         : '<p class="warn small">' + esc(t('pin_first')) + '</p>';
       h += '</form>';
     } else {
-      h += '<div class="card stack"><h2>' + esc(t('dx_feed_title')) + '</h2><p class="small muted">' + esc(window.FeedSync && window.FeedSync.configured() ? (window.FeedSync.signedIn() ? t('dx_feed_on') : t('dx_feed_off')) : t('dx_feed_nokey')) + '</p>' +
-        (window.FeedSync && window.FeedSync.configured() ? '<div class="grid2"><button type="button" class="btn" data-action="feed-in">' + esc(t('dx_connect')) + '</button><button type="button" class="btn" data-action="feed-out">' + esc(t('dx_disconnect')) + '</button></div>' : '') + '</div>' +
-        recSyncCard() +
+      h += recSyncCard() +
         // Zhax 16-12-2026: secção «Geral» retirada (nome da moagem, local e ID do operador ficam como estão); o modo de teste fica (decisão de 14-12-2026)
         '<form id="generalform" class="stack" novalidate><div class="card stack"><label class="row"><input type="checkbox" name="testMode"' + (s.testMode ? ' checked' : '') + '> ' + esc(t('test_mode')) + '</label></div>' +
         '<div class="card stack"><h2>' + esc(t('suppliers_cfg')) + '</h2>' + s.suppliers.map(function (x, i) {
@@ -1943,21 +2004,22 @@
     if (a === 'dest-add') { if (S.form.dest.indexOf(b.dataset.silo) < 0) S.form.dest.push(b.dataset.silo); updateDyn(); }
     if (a === 'dest-rm') { S.form.dest = S.form.dest.filter(function (x) { return x !== b.dataset.silo; }); updateDyn(); }
     if (a === 'discharge') { openSheet('out', { order: b.dataset.silo ? [b.dataset.silo] : [] }); }
-    if (a === 'feed-in') { window.FeedSync.signIn().catch(function (e) { toast(e.message); }); return; }
-    if (a === 'rec-in') { window.RecSync.signIn().catch(function (e) { toast(e.message); }); return; }
-    if (a === 'rec-out') { window.RecSync.signOut(); render(); toast(t('dx_rec_off_toast')); return; }
+    if (a === 'ar-restore') { arcOf().restore().then(function () { toast(t('ar_done')); setTimeout(function () { location.reload(); }, 1200); }).catch(function (e) { toast(tf('ar_fail', { e: e.message })); }); return; }
+    if (a === 'ar-decline') { if (confirm(t('ar_sure'))) arcOf().decline().then(function () { render(); window.RecSync.schedule(); }); return; }
+    if (a === 'dx-link') { dxNext().catch(function (e) { toast(e.message); }); return; }
+    if (a === 'dx-unlink') { dxLinks().forEach(function (x) { x.signOut(); }); S.feed = null; S.recon = null; render(); toast(t('dx_feed_off_toast')); return; }
     if (a === 'rec-now') {
       if (!window.RecSync.signedIn()) { toast(t('dx_rec_not')); return; }
       window.RecSync.sync(true).then(function (r) { render(); if (r) toast(r.failed ? tf('dx_rec_failed', { n: r.failed }) : tf('dx_rec_sent', { n: r.ok })); });
       return;
     }
-    if (a === 'feed-out') { window.FeedSync.signOut(); S.feed = null; S.recon = null; render(); toast(t('dx_feed_off_toast')); return; }
     if (a === 'recon-refresh') { refreshRecon(); return; }
     if (a === 'warn-clear') { clearWarnings(); return; }
     if (a === 'rpin-save') { rolePinSave(); return; }
     if (a === 'pin-admin-open') { pinAdminOpen(); return; }
     if (a === 'pin-admin-close') { S.pinAdmin = false; render(); return; }
     if (a === 'rep-xlsx') { reportXlsx(); return; }
+    if (a === 'sec-xlsx') { secXlsx(b.dataset.k); return; }
     if (a === 'reccat') { S.recCat = b.dataset.cat || ''; render(); return; }
     if (a === 'out-add') { // alterna: seleciona / desseleciona (ordem de descarga = ordem de seleção)
       const id = b.dataset.silo;
@@ -2089,7 +2151,7 @@
       .then(function () {
         updating = false;
         if (newer) { toast(t('upd_new').replace('{v}', newer)); setTimeout(function () { location.reload(); }, 1500); return; }
-        return load().then(MU.reload).then(FU.reload).then(SU.reload).then(PS.reload).then(function () { render(); toast(res.join(' · ') + ' · v' + L.APP_VERSION); });
+        return load().then(MU.reload).then(FU.reload).then(SU.reload).then(PS.reload).then(function () { return DR ? DR.reload() : null; }).then(function () { render(); toast(res.join(' · ') + ' · v' + L.APP_VERSION); });
       });
   }
   function refreshTemps(manual) {
@@ -2235,13 +2297,18 @@
   // ---------------- turno: login e logout da secção de silos (js/shift-ui.js, 0.12.0) ----------------
   const SU = window.ShiftUI({ S: S, L: L, DB: DB, esc: esc, fmtKg: function (n) { return fmtNum(n, 0); }, toast: toast, render: render, saveSettings: saveSettings, siloSt: siloSt,
     lang: function () { return I18n.lang; }, t: t, unlocked: function () { return !!S.unlocked; }, who: function (pin) { return gate('prod', pin); },
-    pmDue: function () { const w = MU.warnings().find(function (x) { return x.type === 'pm_tasks_overdue'; }); return w ? w.n : 0; } });
+    pmDue: function () { const w = MU.warnings().find(function (x) { return x.type === 'pm_tasks_overdue'; }); return w ? w.n : 0; },
+    maintOpen: function (day, win) { const g = window.Maint.secLog(MU.entries(), 'shift', day, win); return !!(g.login && !g.logout); },   /* Zhax 23-12-2026: fecho do turno */
+    fsscOpen: function (day) { const g = window.Fssc.oaDay(FU.entries(), day); return !!(g.login && !g.logout); } });
   window.__shiftUI = SU;
   // Produção → Paragens (v0.21.0): registadas pelo chefe de turno; mesmo registo 'stop' que a Manutenção mostra em Avarias
   const PS = window.__prodStops = window.ProdStops({ lang: function () { return I18n.lang; }, esc: esc, toast: toast, render: render, DB: DB, L: L,
     who: function (pin) { return gate('prod', pin); }, codes: function () { return window.MaintCodes.CODES; }, codesSource: function () { return window.MaintCodes.SOURCE; },
     shiftNow: shiftNowS,   // Zhax 18-12-2026: turno aberto (login sem logout) manda
     crewOf: function (day, period) { return L.crewOf(day, period === 'N' ? '20:00' : '08:00'); }, lines: maintLines });
+  /* Zhax 23-12-2026: Secador — milho húmido do secador para os silos */
+  const DR = window.Drier ? window.Drier({ lang: function () { return I18n.lang; }, esc: esc, toast: toast, render: render, DB: DB, L: L,
+    who: function (pin) { return gate('prod', pin); }, silos: function () { return S.settings.silos; }, lots: function () { return S.lots; } }) : null;
   window.__tempTrend = window.TempTrend ? window.TempTrend({ esc: esc, lang: function () { return I18n.lang; }, render: render, temps: function () { return S.temps; } }) : null;
 
   // ---------------- arranque / start ----------------
@@ -2249,16 +2316,16 @@
   // Zhax 14-12-2026: o que se escreve fica até «Cancelar» ou gravar com sucesso (js/drafts.js)
   if (window.Drafts) { window.Drafts.init({ roots: ['#main', '#sheet'], view: function () { return S.tab; }, render: render, cancelText: function () { return t('cancel'); }, skip: RO_ALLOW + ',select[name="lang"]' });
     DB.onWrite(function () { window.Drafts.written(); }); }
-  load().then(MU.reload).then(FU.reload).then(SU.reload).then(PS.reload).then(function () {
+  load().then(MU.reload).then(FU.reload).then(SU.reload).then(PS.reload).then(function () { return DR ? DR.reload() : null; }).then(function () {
     render(); DB.persist();
-    DB.onWrite(function () { Promise.all([SU.reload(), PS.reload(), MU.reload()]).then(function () { if (S.tab === 'prod' || S.tab === 'maint') render(); }); });
+    DB.onWrite(function () { Promise.all([SU.reload(), PS.reload(), MU.reload(), DR ? DR.reload() : null]).then(function () { if (S.tab === 'prod' || S.tab === 'maint') render(); }); });
     SU.refreshPlan().then(function () { if (S.tab === 'prod') render(); }); setInterval(function () { SU.refreshPlan(); }, 3600000);
     refreshTemps(false); setInterval(function () { refreshTemps(false); }, 3600000);
     const R = window.RecSync;
-    if (R) { R.setContext({ deviceId: S.settings.deviceId, site: S.settings.site || '' }); DB.onWrite(R.schedule); }
+    if (R) { R.setContext({ siloState: function (id, recs) { const s = siloById(id); return s ? JSON.stringify(siloSt(s, recs)) : ''; }, onCleared: load, deviceId: S.settings.deviceId, site: S.settings.site || '', onDone: function () { if (S.tab === 'home' && !/^(INPUT|SELECT|TEXTAREA)$/.test((document.activeElement || {}).tagName || '')) render(); } }); DB.onWrite(R.schedule); if (arcOf()) arcOf().state(); }   // onDone: o aviso de envio sai sozinho
     (R ? R.handleReturn() : Promise.resolve(null)).then(function (r) {
-      if (r) { toast(dxMsg(r)); render(); }
-      if (window.FeedSync) return window.FeedSync.handleReturn().then(function (r2) { if (r2) { toast(dxMsg(r2)); render(); } });
+      if (r) { toast(dxMsg(r)); render(); dxAfter(r); return; }
+      if (window.FeedSync) return window.FeedSync.handleReturn().then(function (r2) { if (r2) { toast(dxMsg(r2)); render(); dxAfter(r2); } });
     }).then(function () { if (R) R.schedule(); });
   });
   if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js');

@@ -14,7 +14,7 @@
   // o endereço da pasta; assim o retorno é o mesmo seja qual for a forma como a app foi aberta.
   const redirect = () => location.origin + location.pathname.replace(/index\.html$/i, '');
   const configured = () => !!(cfg().appKey && auth() && rd() && feed());
-  const signedIn = () => { const s = store.get(KEY); return !!(s && s.refreshToken); };
+  const signedIn = () => auth().linked(store.get(KEY));
 
   async function signIn() {
     if (!configured()) throw new Error('app de leitura não configurada');
@@ -46,12 +46,16 @@
   function signOut() { store.del(KEY); store.del(LAST); }
   async function token() {
     const sess = store.get(KEY);
-    if (!sess || !sess.refreshToken) return null;
+    if (!auth().linked(sess)) return null;
     if (auth().isUsable(sess, Date.now())) return sess.accessToken;
     const req = auth().buildRefreshRequest({ appKey: cfg().appKey, refreshToken: sess.refreshToken });
     const r = await fetch(req.url, { method: req.method, headers: req.headers, body: req.body });
-    if (!r.ok) throw new Error('renovação recusada (' + r.status + ')');
-    const next = Object.assign({}, sess, auth().parseTokenResponse(await r.json(), Date.now()));
+    const json = await r.json().catch(() => null);
+    if (!r.ok) {
+      if (auth().isRefused(r.status, json)) store.set(KEY, Object.assign({}, sess, { refused: true }));
+      throw new Error('renovação recusada (' + r.status + ')');
+    }
+    const next = Object.assign({}, sess, auth().parseTokenResponse(json, Date.now()));
     if (!next.refreshToken) next.refreshToken = sess.refreshToken;
     store.set(KEY, next);
     return next.accessToken;

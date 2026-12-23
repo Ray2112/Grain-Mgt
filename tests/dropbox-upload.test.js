@@ -11,4 +11,10 @@ assert.strictEqual(r.body, '{"a":1}');
 assert.throws(() => U.buildUploadRequest({ path: '/x', content: 'y' }), /accessToken/);
 assert.throws(() => U.buildUploadRequest({ accessToken: 't', path: 'sem-barra', content: 'y' }), /caminho/);
 assert.throws(() => U.buildUploadRequest({ accessToken: 't', path: '/x', content: { a: 1 } }), /texto/);
+// Zhax 23-12-2026: um dia sem registos nunca escreve por cima do ficheiro de outro telemóvel
+const k = JSON.parse(U.buildUploadRequest({ accessToken: 't', path: '/x', content: '{}', keep: true }).headers['Dropbox-API-Arg']);
+assert.strictEqual(k.mode, 'add'); assert.strictEqual(k.autorename, false);
+assert.strictEqual(U.keptExisting(409, '{"error_summary":"path/conflict/file/.."}'), true);
+assert.strictEqual(U.keptExisting(409, '{"error_summary":"path/no_write_permission/"}'), false);
+assert.strictEqual(U.keptExisting(500, 'conflict'), false);
 console.log('OK — pedido de envio (não verificado contra o Dropbox)');

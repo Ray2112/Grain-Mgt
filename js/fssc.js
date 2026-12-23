@@ -15,7 +15,7 @@
  * Prodn-Mgt e Grain-Mgt avaliam a sua área; as pontuações ficam separadas (Zhax, 28-10-2026). */
 (function (root) {
   'use strict';
-  const KINDS = ['doc', 'grade', 'actionDone', 'close', 'reopen', 'complaint', 'complaintUpd', 'complaintEdit', 'void', 'training', 'trainingAtt', 'oaLogin', 'oaLogout'];   // v2.21.0: login/logout do dia (Acções em aberto)
+  const KINDS = ['doc', 'grade', 'actionDone', 'close', 'reopen', 'complaint', 'complaintUpd', 'complaintEdit', 'void', 'training', 'trainingAtt', 'oaLogin', 'oaLogout', 'cleanCount'];   /* 23-12-2026: contagem dos materiais de limpeza (separador Consumíveis) */   // v2.21.0: login/logout do dia (Acções em aberto)
   // Motivos de reclamação (lista FMIP para farinha de milho; 'other' com descrição)
   const COMPLAINT_REASONS = ['foreign', 'infestation', 'quality', 'moisture', 'mixed', 'weight', 'packaging', 'labelling', 'allergen', 'taste', 'other'];
   // Cliente interno (Grain-Mgt: FMO moagem, FRA fábrica de rações) ou externo (outras moagens) — Zhax, 28-10-2026
@@ -221,6 +221,7 @@
     if (S.closed && S.close.counts && S.close.counts.CR) w.push({ type: 'month_critical', level: 'bad', month: prev, n: S.close.counts.CR });
     complaints(entries, today).filter(c => c.open && (c.overdue || c.complaint.foodSafety)).forEach(c => w.push({ type: c.complaint.foodSafety ? 'complaint_fs' : 'complaint_overdue',
       level: c.complaint.foodSafety || c.overdue ? 'bad' : 'warn', id: c.id, customer: c.complaint.customer, customerType: c.complaint.customerType || null, due: c.complaint.due, overdue: c.overdue }));
+    cleanStock(entries).filter(x => x.low).forEach(x => w.push({ type: 'clean_low', level: x.pct <= 50 ? 'bad' : 'warn', name: x.name, pct: x.pct }));
     trainings(entries, today).filter(x => x.state === 'overdue').forEach(x => w.push({ type: 'training_overdue', level: 'warn', topic: x.training.topic, date: x.training.date }));
     return w;
   }
@@ -308,7 +309,28 @@
     return Math.round(a / b * 1000) / 10;
   }
 
-  const api = { ytd, monthPlan, oaDay, adequacy, validateTraining, validateAttendance, namesOf, trainings, trainingMonth, KINDS, GRADES, POINTS, CAP, DOC_STATUS, CLOSE_BY_DAY, COMPLAINT_REASONS, reasonsOf, CUSTOMER_TYPES, monthOf, addMonths, addMonthsDay, effective, applicable,
+  // Zhax 23-12-2026: separador «Consumíveis» do FSSC — materiais de limpeza: a última contagem de cada material conta
+  // (cleanCount {items:[{name, unit, stock, min}]}; os logins antigos das Acções em aberto com materiais também contam)
+  const matKey = n => String(n || '').trim().toLowerCase();
+  function cleanStock(entries) {
+    const by = {};
+    effective(entries).forEach(e => {
+      const rows = e.kind === 'cleanCount' ? e.items : e.kind === 'oaLogin' ? e.mats : null;
+      (rows || []).forEach(r => { const k = matKey(r.name); if (!k) return;
+        const o = by[k] || {}; by[k] = { name: String(r.name).trim(), unit: String(r.unit || o.unit || '').trim(), stock: r.stock !== undefined && String(r.stock).trim() !== '' ? r.stock : o.stock,
+          min: r.min !== undefined && String(r.min).trim() !== '' ? r.min : o.min, date: e.date || o.date || null, by: e.by || o.by || '' }; });
+    });
+    return Object.keys(by).sort().map(k => Object.assign(by[k], { pct: adequacy(by[k].stock, by[k].min) }))
+      .map(x => Object.assign(x, { low: x.pct !== null && x.pct < 100 }));
+  }
+  function validateCleanCount(items) {
+    const e = [], ok = v => { const n = Number(String(v).replace(',', '.')); return String(v).trim() !== '' && isFinite(n) && n >= 0; };
+    if (!(items || []).length) e.push('material');
+    if ((items || []).some(r => !ok(r.stock))) e.push('inStock');
+    if ((items || []).some(r => !ok(r.min))) e.push('minStock');
+    return e;
+  }
+  const api = { cleanStock, validateCleanCount, ytd, monthPlan, oaDay, adequacy, validateTraining, validateAttendance, namesOf, trainings, trainingMonth, KINDS, GRADES, POINTS, CAP, DOC_STATUS, CLOSE_BY_DAY, COMPLAINT_REASONS, reasonsOf, CUSTOMER_TYPES, monthOf, addMonths, addMonthsDay, effective, applicable,
     validateGrade, validateDoc, docs, docCoverage, grades, score, bandOf, monthState, actions, complaintId, validateComplaint, validateComplaintUpd, validateComplaintEdit, EDIT_FIELDS, complaints, warnings };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Fssc = api;
 })(typeof window !== 'undefined' ? window : this);

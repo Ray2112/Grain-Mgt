@@ -40,7 +40,7 @@ window.FsscUI = function (C) {
       histNone: 'Ainda não há meses fechados.', counts: 'C {c} · menor {mi} · maior {ma} · crítica {cr} · N/A {na}',
       w_month_open: 'FSSC: avaliação de {m} por fechar', w_action_overdue: 'FSSC: acção em atraso — {r} ({g}, prazo {d})', w_doc_review: 'FSSC: revisão em atraso — {c} {t}', w_month_critical: 'FSSC: {n} NC crítica(s) em {m}',
       reqDoc: 'exige documento', naHint: 'Pode ser N/A',
-      editReason: 'Motivo da correcção', editWho: 'Só Chief Miller, Head Miller, Production Manager ou Administrador gravam a correcção.', ccImported: 'Importado de {f}: confira os campos antes de gravar.', ccImport: 'Importar formulário (Excel)', ccImportNote: 'Formulário RO.SGQI.045.01 (Reclamação de Cliente, .xlsx): os dados passam para o formulário da app; confere-se e grava-se.', ccImportFail: 'Não foi possível ler o formulário de reclamação.', editIt: 'Corrigir', editedN: 'Corrigida {n} vez(es)', noChange: 'Nada mudou.', xDesvio: 'Tipo de desvio', xLocal: 'Local da reclamação', xPlano: 'Plano de carga', xEntrega: 'Data de entrega', xGuia: 'Guia de remessa', xGuiaQty: 'Quantidade total da guia', xAff: 'Quantidade afectada', xLots: 'Lotes', xFilled: 'Preenchido por', newComplaint: 'Nova reclamação de cliente', received: 'Recebida em', customer: 'Cliente', ref: 'Referência do cliente / contacto', product: 'Produto', lot: 'Lote nº',
+      editReason: 'Motivo da correcção', editWho: 'Só Chief Miller, Head Miller, Production Manager ou Administrador gravam a correcção.', ccImported: 'Importado de {f}: confira os campos antes de gravar.', ccImport: 'Importar formulário (Excel)', ccImportNote: 'Formulário RO.SGQI.045.01 (Reclamação de Cliente, .xlsx ou PDF com texto): os dados passam para o formulário da app; confere-se e grava-se.', t_cons: 'Consumíveis', consTitle: 'Materiais de limpeza', consCount: 'Actualizar stock', consNote: 'Cada contagem fica registada; a % é o stock face ao mínimo. Abaixo do mínimo aparece um aviso.', consLow: 'Abaixo do mínimo', consLast: 'Última contagem', kMats: 'Materiais', w_clean_low: 'Material de limpeza abaixo do mínimo: {n} ({p})', cc2y: 'Reclamações dos últimos 2 anos (abertas e fechadas).', ccImportFail: 'Não foi possível ler o formulário de reclamação.', editIt: 'Corrigir', editedN: 'Corrigida {n} vez(es)', noChange: 'Nada mudou.', xDesvio: 'Tipo de desvio', xLocal: 'Local da reclamação', xPlano: 'Plano de carga', xEntrega: 'Data de entrega', xGuia: 'Guia de remessa', xGuiaQty: 'Quantidade total da guia', xAff: 'Quantidade afectada', xLots: 'Lotes', xFilled: 'Preenchido por', newComplaint: 'Nova reclamação de cliente', received: 'Recebida em', customer: 'Cliente', ref: 'Referência do cliente / contacto', product: 'Produto', lot: 'Lote nº',
       reason: 'Motivo', reasonsMany: 'Motivos (um ou mais)', description: 'Descrição da reclamação', foodSafety: 'Afecta a segurança alimentar', remedy: 'Correcção (remédio ao cliente)', further: 'Acção adicional (investigação, causa)',
       prevention: 'Prevenção da repetição', verification: 'Verificação da eficácia', followUp: 'Seguimento', closeIt: 'Fechar a reclamação', c_open: 'Aberta', c_closed: 'Fechada',
       daysOpen: '{n} dia(s)', fOpen: 'Abertas', fAll: 'Todas', fsChip: 'Segurança alimentar', voidIt: 'Anular registo', voidReason: 'Motivo da anulação', closedOn: 'Fechada em', recBy: 'Registada por',
@@ -76,7 +76,7 @@ window.FsscUI = function (C) {
       histNone: 'No closed months yet.', counts: 'C {c} · minor {mi} · major {ma} · critical {cr} · N/A {na}',
       w_month_open: 'FSSC: {m} check not closed', w_action_overdue: 'FSSC: action overdue — {r} ({g}, due {d})', w_doc_review: 'FSSC: review overdue — {c} {t}', w_month_critical: 'FSSC: {n} critical NC(s) in {m}',
       reqDoc: 'needs a document', naHint: 'May be N/A',
-      editReason: 'Reason for the correction', editWho: 'Only the Chief Miller, Head Miller, Production Manager or Administrator can save the correction.', ccImported: 'Imported from {f}: check the fields before saving.', ccImport: 'Import form (Excel)', ccImportNote: 'Form RO.SGQI.045.01 (Customer Complaint, .xlsx): the data goes into the app form; check it and save.', ccImportFail: 'Could not read the complaint form.', editIt: 'Correct', editedN: 'Corrected {n} time(s)', noChange: 'Nothing changed.', xDesvio: 'Deviation type', xLocal: 'Complaint channel', xPlano: 'Load plan', xEntrega: 'Delivery date', xGuia: 'Delivery note', xGuiaQty: 'Delivery note total quantity', xAff: 'Quantity affected', xLots: 'Lots', xFilled: 'Filled in by', newComplaint: 'New customer complaint', received: 'Received on', customer: 'Customer', ref: 'Customer reference / contact', product: 'Product', lot: 'Lot no.',
+      editReason: 'Reason for the correction', editWho: 'Only the Chief Miller, Head Miller, Production Manager or Administrator can save the correction.', ccImported: 'Imported from {f}: check the fields before saving.', ccImport: 'Import form (Excel)', ccImportNote: 'Form RO.SGQI.045.01 (Customer Complaint, .xlsx or a PDF with text): the data goes into the app form; check it and save.', t_cons: 'Consumables', consTitle: 'Cleaning materials', consCount: 'Update stock', consNote: 'Each count is recorded; the % is the stock against the minimum. Below the minimum a warning shows.', consLow: 'Below minimum', consLast: 'Last count', kMats: 'Materials', w_clean_low: 'Cleaning material below minimum: {n} ({p})', cc2y: 'Complaints of the last 2 years (open and closed).', ccImportFail: 'Could not read the complaint form.', editIt: 'Correct', editedN: 'Corrected {n} time(s)', noChange: 'Nothing changed.', xDesvio: 'Deviation type', xLocal: 'Complaint channel', xPlano: 'Load plan', xEntrega: 'Delivery date', xGuia: 'Delivery note', xGuiaQty: 'Delivery note total quantity', xAff: 'Quantity affected', xLots: 'Lots', xFilled: 'Filled in by', newComplaint: 'New customer complaint', received: 'Received on', customer: 'Customer', ref: 'Customer reference / contact', product: 'Product', lot: 'Lot no.',
       reason: 'Reason', reasonsMany: 'Reasons (one or more)', description: 'Complaint description', foodSafety: 'Affects food safety', remedy: 'Remedy (to the customer)', further: 'Further action (investigation, cause)',
       prevention: 'Prevention of recurrence', verification: 'Verification of effectiveness', followUp: 'Follow-up', closeIt: 'Close the complaint', c_open: 'Open', c_closed: 'Closed',
       daysOpen: '{n} day(s)', fOpen: 'Open', fAll: 'All', fsChip: 'Food safety', voidIt: 'Void record', voidReason: 'Reason for voiding', closedOn: 'Closed on', recBy: 'Recorded by',
@@ -121,6 +121,7 @@ window.FsscUI = function (C) {
     if (w.type === 'doc_review') return t('w_doc_review', { c: w.code, t: w.title });
     if (w.type === 'complaint_fs' || w.type === 'complaint_overdue') return t('w_' + w.type, { id: w.id, c: w.customer, d: ddmm(w.due) });
     if (w.type === 'training_overdue') return t('w_training_overdue', { t: w.topic, d: ddmm(w.date) });
+    if (w.type === 'clean_low') return t('w_clean_low', { n: w.name, p: pc(w.pct) });
     return t('w_month_critical', { n: w.n, m: w.month });
   }
 
@@ -129,12 +130,12 @@ window.FsscUI = function (C) {
     if (!st.loaded) { reload().then(C.render); return `<section class="card"><p>${esc(t('loading'))}</p></section>`; }
     // v2.21.0 (Zhax, 26-11-2026): MTD | Acções em aberto | Reclamações de clientes | Formação (documentos e histórico dentro do MTD)
     if (['month', 'docs', 'hist'].indexOf(st.tab) >= 0) st.tab = 'mtd';
-    const tabs = ['mtd', 'actions'].concat(C.complaints ? ['complaints'] : []).concat(C.training ? ['training'] : []);
+    const tabs = ['mtd', 'actions', 'cons'].concat(C.complaints ? ['complaints'] : []).concat(C.training ? ['training'] : []);
     // v2.25.0 (Zhax, 26-11-2026): sem a descrição da certificação no topo
     const head = `<section class="card"><h2>${esc(t('title'))}</h2>
       <div class="fs-tabs">${tabs.map(k => `<button type="button" class="btn small ${st.tab === k ? 'primary' : ''}" data-fact="tab" data-v="${k}">${esc(t('t_' + k))}</button>`).join('')}</div></section>`;
     const bn = warnings().map(w => `<div class="fs-bn ${w.level === 'bad' ? 'fs-bad' : 'fs-warn'}">✔ ${esc(warnText(w))}</div>`).join('');
-    return bn + head + ({ mtd: vMtd, actions: () => vOpen() + vActions(), complaints: vComplaints, training: vTraining }[st.tab] || vMtd)();
+    return bn + head + ({ mtd: vMtd, actions: () => vOpen() + vActions(), cons: vCons, complaints: vComplaints, training: vTraining }[st.tab] || vMtd)();
   }
 
   // ===== v2.21.0: layout igual nos quatro separadores — cartão com título, 4 indicadores e o botão (ou formulário), depois as listas =====
@@ -169,14 +170,12 @@ window.FsscUI = function (C) {
           <h4>${esc(t('oaNeeds'))}</h4><div class="grid2">${fld(t('manpower'), inp('manpower', f.manpower, 'inputmode="numeric"'))}
           ${fld(t('supSupport'), `<select data-ff="sup"><option value="">—</option>${opt('yes', f.sup, t('supYes'))}${opt('no', f.sup, t('supNo'))}</select>`)}</div>
           ${fld(t('consumables'), area('consumables', f.consumables))}
-          <h4>${esc(t('cleanMat'))}</h4><div style="overflow-x:auto">${matTbl(f.mats, true)}</div><button type="button" class="btn small" data-fact="oamat">＋ ${esc(t('matAdd'))}</button>
           ${byF(f)}<div class="row"><button type="button" class="btn primary" data-fact="oainsave">${esc(t('save'))}</button><button type="button" class="btn" data-fact="cancel">${esc(t('cancel'))}</button></div></div>`
         : (st.form ? '' : `<button type="button" class="btn primary" data-fact="oain">${esc(t('oaLoginBtn'))}</button>`);
     } else {
       const li = D.login, lo = D.logout;
       body = `<div class="fs-box"><h4>${esc(t('oaLogin'))} · ${esc(li.time || '')} · ${esc(li.by || '')}</h4><div><b>${esc(t('oaPlanned'))}:</b> ${esc(items(li).join(' | ') || '—')}</div>
-          <div class="fs-sub">${esc(t('manpower'))}: ${esc(nf(li.manpower))} · ${esc(t('supSupport'))}: ${esc(li.sup === 'yes' ? t('supYes') : li.sup === 'no' ? t('supNo') : '—')}${li.consumables ? ' · ' + esc(t('consumables')) + ': ' + esc(li.consumables) : ''}</div>
-          <h4>${esc(t('cleanMat'))}</h4><div style="overflow-x:auto">${matTbl(li.mats || [], false)}</div></div>` +
+          <div class="fs-sub">${esc(t('manpower'))}: ${esc(nf(li.manpower))} · ${esc(t('supSupport'))}: ${esc(li.sup === 'yes' ? t('supYes') : li.sup === 'no' ? t('supNo') : '—')}${li.consumables ? ' · ' + esc(t('consumables')) + ': ' + esc(li.consumables) : ''}</div></div>` +
         (lo ? `<div class="fs-box"><h4>${esc(t('oaLogout'))} · ${esc(lo.time || '')} · ${esc(lo.by || '')}</h4>${(lo.items || []).map(x => `<div>${esc(x.label)}: <b>${esc(nf(x.pct))} %</b></div>`).join('') || `<p class="fs-sub">${esc(t('noItems'))}</p>`}${lo.comments ? `<div>${esc(lo.comments)}</div>` : ''}<p class="fs-sub">${esc(t('readOnly'))}</p></div>`
           : f && f.kind === 'oaLogout' ? `<div class="fs-box"><h4>${esc(t('oaLogout'))}</h4>${items(li).map((x, i) => `<div class="row" style="justify-content:space-between"><span>${esc(x)}</span><input data-fpct="${i}" inputmode="decimal" placeholder="0–100" style="max-width:80px" value="${esc(f.pcts[i] || '')}"></div>`).join('') || `<p class="fs-sub">${esc(t('noItems'))}</p>`}
               ${fld(t('comments'), area('comments', f.comments))}${byF(f)}<div class="row"><button type="button" class="btn primary" data-fact="oaoutsave">${esc(t('save'))}</button><button type="button" class="btn" data-fact="cancel">${esc(t('cancel'))}</button></div></div>`
@@ -185,14 +184,34 @@ window.FsscUI = function (C) {
     const ov = A.filter(a => a.overdue).length;
     return headCard(t('t_actions') + ' · ' + ddmm(d), [[A.length, t('kOpen')], [ov, t('kOverdue'), ov ? 'fs-bad' : ''], [D.login ? '✔' : '…', t('oaLogin')], [D.logout ? '✔' : '…', t('oaLogout')]], body);
   }
+  // ----- Consumíveis (Zhax 23-12-2026): materiais de limpeza — quantidades, % face ao mínimo e aviso abaixo do mínimo -----
+  function vCons() {
+    const M = F.cleanStock(st.entries), f = st.form, low = M.filter(x => x.low);
+    const edit = f && f.kind === 'cleanCount';
+    const tbl = edit ? `<div style="overflow-x:auto"><table class="mt-t" style="width:100%"><tr><td><b>${esc(t('material'))}</b></td><td><b>${esc(t('unit'))}</b></td><td><b>${esc(t('inStock'))}</b></td><td><b>${esc(t('minStock'))}</b></td><td><b>%</b></td></tr>
+        ${f.mats.map((r, i) => `<tr><td><input data-fmat="${i}|name" value="${esc(r.name)}"></td><td><input data-fmat="${i}|unit" value="${esc(r.unit)}" style="max-width:60px"></td>
+          <td><input data-fmat="${i}|stock" inputmode="decimal" value="${esc(r.stock)}" style="max-width:70px"></td><td><input data-fmat="${i}|min" inputmode="decimal" value="${esc(r.min)}" style="max-width:70px"></td><td id="fsad_${i}">${pc(F.adequacy(r.stock, r.min))}</td></tr>`).join('')}</table></div>
+        <button type="button" class="btn small" data-fact="oamat">＋ ${esc(t('matAdd'))}</button>${byF(f)}<div class="row"><button type="button" class="btn primary" data-fact="ccountsave">${esc(t('save'))}</button><button type="button" class="btn" data-fact="cancel">${esc(t('cancel'))}</button></div>`
+      : `<div style="overflow-x:auto"><table class="mt-t" style="width:100%"><tr><td><b>${esc(t('material'))}</b></td><td><b>${esc(t('unit'))}</b></td><td><b>${esc(t('inStock'))}</b></td><td><b>${esc(t('minStock'))}</b></td><td><b>%</b></td><td><b>${esc(t('consLast'))}</b></td></tr>
+        ${M.map(x => `<tr class="${x.low ? 'fs-late' : ''}"><td>${esc(x.name)}${x.low ? ` <span class="fs-c ${x.pct <= 50 ? 'fs-bad' : 'fs-warn'}">${esc(t('consLow'))}</span>` : ''}</td><td>${esc(x.unit || '')}</td><td>${esc(nf(x.stock))}</td><td>${esc(nf(x.min))}</td>
+          <td class="${x.low ? 'fs-warn' : ''}"><b>${pc(x.pct)}</b></td><td class="fs-sub">${esc(ddmm(x.date))} · ${esc(x.by)}</td></tr>`).join('') || `<tr><td colspan="6">—</td></tr>`}</table></div>
+        ${st.form ? '' : `<button type="button" class="btn primary" data-fact="ccount">${esc(t('consCount'))}</button>`}`;
+    return headCard(t('consTitle'), [[M.length, t('kMats')], [low.length, t('consLow'), low.length ? 'fs-bad' : ''], [M.length ? pc(Math.round(M.filter(x => !x.low).length / M.length * 1000) / 10) : null, t('adequacy')], [M.reduce((a, x) => (x.date && x.date > a ? x.date : a), '') ? ddmm(M.reduce((a, x) => (x.date && x.date > a ? x.date : a), '')) : '—', t('consLast')]],
+      `<p class="fs-sub">${esc(t('consNote'))}</p>${tbl}`);
+  }
+  async function cleanCountSave() {
+    const f = st.form, items = f.mats.filter(r => String(r.name || '').trim()).map(r => ({ name: String(r.name).trim(), unit: String(r.unit || '').trim(), stock: String(r.stock).replace(',', '.').trim(), min: String(r.min).replace(',', '.').trim() }));
+    if (errs(F.validateCleanCount(items))) return;
+    return save({ kind: 'cleanCount', items: items.map(r => Object.assign(r, { pct: F.adequacy(r.stock, r.min) })), by: f.by });
+  }
   async function oaInSave() {
     const f = st.form, A = F.actions(st.entries, today());
     const picked = A.filter(a => f.acts.indexOf(a.grade.uid) >= 0).map(a => ({ label: (a.grade.ref || a.grade.reqId) + ' → ' + a.grade.action, gradeUid: a.grade.uid }));
     const items = f.items.map(x => String(x || '').trim()).filter(Boolean).map(x => ({ label: x })).concat(picked);
     const mp = String(f.manpower || '').trim() === '' ? null : Number(f.manpower);
     if (mp !== null && (!isFinite(mp) || mp < 0 || Math.round(mp) !== mp)) return errs(['manpower']);
-    const mats = f.mats.filter(r => String(r.name || '').trim()).map(r => ({ name: String(r.name).trim(), unit: String(r.unit || '').trim(), stock: r.stock, min: r.min, pct: F.adequacy(r.stock, r.min) }));
-    return save({ kind: 'oaLogin', day: today(), items, manpower: mp, sup: f.sup || '', consumables: String(f.consumables || '').trim(), mats, by: f.by }, t('loginSaved'));
+    // Zhax 23-12-2026: os materiais de limpeza passaram para o separador Consumíveis
+    return save({ kind: 'oaLogin', day: today(), items, manpower: mp, sup: f.sup || '', consumables: String(f.consumables || '').trim(), by: f.by }, t('loginSaved'));
   }
   async function oaOutSave() {
     const f = st.form, D = F.oaDay(st.entries, today());
@@ -321,8 +340,10 @@ window.FsscUI = function (C) {
         <datalist id="fsLots">${lots.map(x => `<option value="${esc(x)}">`).join('')}</datalist><datalist id="fsProds">${prods.map(x => `<option value="${esc(x)}">`).join('')}</datalist>
         <div class="row"><button type="button" class="btn primary" data-fact="${nf_.editUid ? 'cceditsave' : 'ccsave'}">${esc(t('save'))}</button><button type="button" class="btn" data-fact="cancel">${esc(t('cancel'))}</button></div></div>`
       : (st.form ? '' : `<div class="row"><button type="button" class="btn primary" data-fact="ccnew">＋ ${esc(t('newComplaint'))}</button>
-        <label class="btn">📄 ${esc(t('ccImport'))}<input type="file" id="ccFile" accept=".xlsx,.xls" hidden></label></div><p class="fs-sub">${esc(t('ccImportNote'))}</p>`);
-    const show = st.ccFilter === 'all' ? L : L.filter(x => x.open);
+        <label class="btn">📄 ${esc(t('ccImport'))}<input type="file" id="ccFile" accept=".xlsx,.xls,.pdf,application/pdf" hidden></label></div><p class="fs-sub">${esc(t('ccImportNote'))}</p>`);
+    // Zhax 23-12-2026: abertas e fechadas, dos últimos 2 anos (as abertas mostram-se sempre)
+    const from2y = (+today().slice(0, 4) - 2) + today().slice(4), L2 = L.filter(x => x.open || String(x.complaint.received || x.complaint.date || '') >= from2y);
+    const show = st.ccFilter === 'open' ? L2.filter(x => x.open) : L2;
     const item = x => {
       const c = x.complaint, up = f && f.kind === 'complaintUpd' && f.complaintUid === x.uid, vd = f && f.kind === 'ccvoid' && f.uid === x.uid;
       return `<div class="fs-item ${x.open && (x.overdue || c.foodSafety) ? 'fs-late' : ''}"><div><b>${esc(x.id)}</b> · ${esc(c.customer)}${c.customerType ? ` <span class="fs-c">${esc(t('ct_' + c.customerType))}</span>` : ''} <span class="fs-c ${x.open ? 'fs-warn' : 'fs-ok'}">${esc(t(x.open ? 'c_open' : 'c_closed'))}</span>
@@ -342,8 +363,8 @@ window.FsscUI = function (C) {
     const mo = today().slice(0, 7), op = L.filter(x => x.open);
     return headCard(t('t_complaints'), [[op.length, t('kOpen')], [op.filter(x => x.overdue).length, t('kOverdue'), op.some(x => x.overdue) ? 'fs-bad' : ''], [op.filter(x => x.complaint.foodSafety).length, t('kFs'), op.some(x => x.complaint.foodSafety) ? 'fs-bad' : ''],
         [L.filter(x => !x.open && String(x.closedOn || '').slice(0, 7) === mo).length, t('kClosedM')]], form) + `
-      <section class="card"><div class="fs-tabs"><button type="button" class="btn small ${st.ccFilter !== 'all' ? 'primary' : ''}" data-fact="ccfilter" data-v="open">${esc(t('fOpen'))} (${L.filter(x => x.open).length})</button>
-        <button type="button" class="btn small ${st.ccFilter === 'all' ? 'primary' : ''}" data-fact="ccfilter" data-v="all">${esc(t('fAll'))} (${L.length})</button></div>
+      <section class="card"><div class="fs-tabs"><button type="button" class="btn small ${st.ccFilter !== 'open' ? 'primary' : ''}" data-fact="ccfilter" data-v="all">${esc(t('fAll'))} (${L2.length})</button>
+        <button type="button" class="btn small ${st.ccFilter === 'open' ? 'primary' : ''}" data-fact="ccfilter" data-v="open">${esc(t('fOpen'))} (${L2.filter(x => x.open).length})</button></div><p class="fs-sub">${esc(t('cc2y'))}</p>
         ${show.map(item).join('') || `<p class="fs-sub">${esc(t('none'))}</p>`}</section>`;
   }
   async function ccSave() {
@@ -398,11 +419,32 @@ window.FsscUI = function (C) {
     return { customer: one(/^nome do cliente/).v, ref: one(/^n.? ?da reclamacao/).v, product: one(/^produto$/).v, received: day(one(/^data da reclamacao/)),
       lot: lots.join(', '), reasons: desvioReasons(desvio), reason: desvioReasons(desvio)[0] || '', description: [desc.replace(/\s+$/, '')].concat(extra.map(x => x[0] + ': ' + x[1])).filter(Boolean).join('\n') };
   }
+  // Zhax 23-12-2026: também o formulário em PDF (com texto): cada linha do PDF vira uma linha de células, separadas pelos espaços largos
+  function pdfRows(items) {
+    const lines = [];
+    items.filter(i => String(i.str || '').trim()).sort((a, b) => a.page - b.page || b.y - a.y || a.x - b.x).forEach(i => {
+      let L = lines.find(l => l.page === i.page && Math.abs(l.y - i.y) < 4.5); if (!L) { L = { page: i.page, y: i.y, it: [] }; lines.push(L); } L.it.push(i);
+    });
+    return lines.map(l => { const cells = []; let last = null;
+      l.it.sort((a, b) => a.x - b.x).forEach(i => { const gap = last ? i.x - (last.x + (last.w || String(last.str).length * 4.5)) : 99;
+        if (!last || gap > 8) cells.push(String(i.str).trim()); else cells[cells.length - 1] = (cells[cells.length - 1] + ' ' + String(i.str).trim()).trim(); last = i; });
+      return cells; });
+  }
+  async function readPdfItems(file) {
+    const pdfjs = await import(new URL('vendor/pdfjs/pdf.min.mjs', location.href).href);
+    pdfjs.GlobalWorkerOptions.workerSrc = new URL('vendor/pdfjs/pdf.worker.min.mjs', location.href).href;
+    const doc = await pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise, items = [];
+    for (let p = 1; p <= doc.numPages; p++) (await (await doc.getPage(p)).getTextContent()).items.forEach(i => items.push({ str: i.str, x: i.transform[4], y: i.transform[5], w: i.width, page: p }));
+    return items;
+  }
   async function ccImport(file) {
-    if (!window.XLSX) return C.toast(t('ccImportFail'));
+    const isPdf = /\.pdf$/i.test(file.name || '') || file.type === 'application/pdf';
+    if (!isPdf && !window.XLSX) return C.toast(t('ccImportFail'));
     try {
-      const wb = window.XLSX.read(new Uint8Array(await file.arrayBuffer()), { type: 'array', cellDates: true });
-      const ws = wb.Sheets[wb.SheetNames[0]], rows = window.XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: '' });
+      let rows;
+      if (isPdf) rows = pdfRows(await readPdfItems(file));
+      else { const wb = window.XLSX.read(new Uint8Array(await file.arrayBuffer()), { type: 'array', cellDates: true });
+        rows = window.XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true, defval: '' }); }
       const x = parseComplaintSheet(rows);
       if (!x.customer && !x.product) return C.toast(t('ccImportFail'));
       const d = x.received || today();
@@ -473,11 +515,13 @@ window.FsscUI = function (C) {
     }
     if (a === 'tab') { st.tab = v; st.form = null; keep(); return; }
     if (a === 'cancel') { st.form = null; keep(); return; }
-    if (a === 'oain') { const D = F.effective(st.entries).filter(e => e.kind === 'oaLogin').sort((x, y) => y.t - x.t)[0];
-      st.form = { kind: 'oaLogin', items: [''], acts: [], manpower: '', sup: '', consumables: '', mats: D && (D.mats || []).length ? D.mats.map(r => ({ name: r.name, unit: r.unit, stock: '', min: r.min })) : [{ name: '', unit: '', stock: '', min: '' }], by: op() }; keep(); return; }
+    if (a === 'oain') {
+      st.form = { kind: 'oaLogin', items: [''], acts: [], manpower: '', sup: '', consumables: '', by: op() }; keep(); return; }
+    if (a === 'ccount') { const M = F.cleanStock(st.entries); st.form = { kind: 'cleanCount', mats: M.length ? M.map(x => ({ name: x.name, unit: x.unit, stock: '', min: x.min })) : [{ name: '', unit: '', stock: '', min: '' }], by: op() }; keep(); return; }
     if (a === 'oaitem' && st.form && st.form.items) { st.form.items.push(''); keep(); return; }
     if (a === 'oamat' && st.form && st.form.mats) { st.form.mats.push({ name: '', unit: '', stock: '', min: '' }); keep(); return; }
     if (a === 'oainsave') return oaInSave();
+    if (a === 'ccountsave') return cleanCountSave();
     if (a === 'oaout') { st.form = { kind: 'oaLogout', pcts: [], comments: '', by: op() }; keep(); return; }
     if (a === 'oaoutsave') return oaOutSave();
     if (a === 'trnew') { st.form = { kind: 'training', date: today(), time: '', topic: '', trainer: '', audience: '', expected: '', notes: '', by: op() }; keep(); return; }

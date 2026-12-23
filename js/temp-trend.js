@@ -26,6 +26,19 @@
   function change(series) {
     return [0, 1, 2].map(i => { const v = series.map(x => x.v[i]).filter(isNum); return v.length > 1 ? Math.round((v[v.length - 1] - v[0]) * 10) / 10 : null; });
   }
+  // Zhax 23-12-2026: só os silos com milho, também na média de todos os silos e no mais quente
+  function onlySilos(trend, ids) {
+    if (!ids) return trend;
+    const days = {};
+    Object.keys(trend.days || {}).forEach(d => {
+      const src = trend.days[d], silos = {};
+      Object.keys(src.silos || {}).filter(k => ids.indexOf(k) >= 0).forEach(k => { silos[k] = src.silos[k]; });
+      let hot = null;
+      Object.keys(silos).forEach(k => (silos[k] || []).forEach(v => { if (isNum(v) && (!hot || v > hot[0])) hot = [v, k]; }));
+      days[d] = { silos, site: siteRow({ silos }), ambient: src.ambient, hot };
+    });
+    return Object.assign({}, trend, { days });
+  }
   function heat(v) {
     if (!isNum(v)) return '';
     const x = Math.max(0, Math.min(1, (v - 20) / 30));
@@ -36,8 +49,8 @@
     const st = { silo: '' };
     const t = (k, v) => { let s = (T[C.lang()] || T.pt)[k] || T.pt[k] || k; Object.keys(v || {}).forEach(x => { s = s.split('{' + x + '}').join(v[x]); }); return s; };
     const n1 = v => isNum(v) ? String(v.toFixed(1)).replace('.', C.lang() === 'en' ? '.' : ',') : '—';
-    function card(temps) {
-      const tr = temps && temps.trend;
+    function card(temps, only) {
+      const tr = temps && temps.trend ? onlySilos(temps.trend, only) : null;
       if (!tr || !tr.days || !Object.keys(tr.days).length) return '<details class="card stack"><summary class="strong">' + C.esc(t('title', { m: '' })) + '</summary><p class="small muted">' + C.esc(t('none')) + '</p></details>';
       const silos = Array.from(new Set([].concat(...Object.values(tr.days).map(d => Object.keys(d.silos || {}))))).sort();
       const ser = seriesOf(tr, st.silo), ch = change(ser);
@@ -62,5 +75,5 @@
     document.addEventListener('click', e => { if (e.target.closest && e.target.closest('[data-ttx]')) xlsx(C.temps()); });
     return { card };
   };
-  if (typeof module !== 'undefined' && module.exports) module.exports = { seriesOf, change, siteRow };
+  if (typeof module !== 'undefined' && module.exports) module.exports = { seriesOf, change, siteRow, onlySilos };
 })(typeof window !== 'undefined' ? window : this);
