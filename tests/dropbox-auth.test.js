@@ -32,5 +32,12 @@ const sha = u8 => Promise.resolve(crypto.createHash('sha256').update(u8).digest(
   assert.strictEqual(A.isUsable({ accessToken: 'a', expiresAt: 10 * A.SKEW_MS }, 0), true);
   assert.strictEqual(A.isUsable({ accessToken: 'a', expiresAt: A.SKEW_MS }, 0), false);
   assert.strictEqual(A.isUsable(null, 0), false);
+  // Zhax 23-12-2026: só uma recusa do Dropbox pede nova ligação; rede ou servidor em baixo não
+  assert.strictEqual(A.isRefused(400, { error: 'invalid_grant' }), true);
+  assert.strictEqual(A.isRefused(503, null), false);
+  assert.strictEqual(A.isRefused(400, null), false);
+  assert.strictEqual(A.linked({ refreshToken: 'r' }), true);
+  assert.strictEqual(A.linked({ refreshToken: 'r', refused: true }), false);
+  assert.strictEqual(A.linked(null), false);
   console.log('OK — PKCE, pedidos de token e renovação (sem verificação contra o Dropbox)');
 })().catch(e => { console.error(e); process.exit(1); });

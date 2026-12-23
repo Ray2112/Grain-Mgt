@@ -16,7 +16,7 @@
   };
   const redirect = () => location.origin + location.pathname.replace(/index\.html$/i, '');
   const configured = () => !!(cfg().appKey && A() && U() && R() && L());
-  const signedIn = () => { const s = ls.get(KEY, null); return !!(s && s.refreshToken); };
+  const signedIn = () => A().linked(ls.get(KEY, null));
   let ctx = { deviceId: null, site: '' };
 
   async function signIn() {
@@ -51,18 +51,22 @@
   function signOut() { ls.del(KEY); }
   async function token() {
     const s = ls.get(KEY, null);
-    if (!s || !s.refreshToken) return null;
+    if (!A().linked(s)) return null;
     if (s.accessToken && s.expiresAt - SKEW > Date.now()) return s.accessToken;
     const req = A().buildRefreshRequest({ appKey: cfg().appKey, refreshToken: s.refreshToken });
     const r = await fetch(req.url, { method: req.method, headers: req.headers, body: req.body });
-    if (!r.ok) throw new Error('renovação recusada (' + r.status + ')');
-    const next = Object.assign({}, s, A().parseTokenResponse(await r.json(), Date.now()));
+    const json = await r.json().catch(() => null);
+    if (!r.ok) {
+      if (A().isRefused(r.status, json)) ls.set(KEY, Object.assign({}, s, { refused: true }));
+      throw new Error('renovação recusada (' + r.status + ')');
+    }
+    const next = Object.assign({}, s, A().parseTokenResponse(json, Date.now()));
     if (!next.refreshToken) next.refreshToken = s.refreshToken;
     ls.set(KEY, next);
     return next.accessToken;
   }
 
-  let timer = null, busy = false, again = false;
+  let timer = null, busy = false, again = false, tried = false;   // tried: já houve uma tentativa desde que a app abriu
   function schedule() {
     if (!configured() || !signedIn()) return;
     clearTimeout(timer);
@@ -90,9 +94,9 @@
         for (const day of R().pendingDays(built, dir, sent, fin)) {
           const path = R().dayPath(dir, day), f = built.files[day];
           try {
-            const req = U().buildUploadRequest({ accessToken: tok, path, content: JSON.stringify(f.file) });
+            const req = U().buildUploadRequest({ accessToken: tok, path, content: JSON.stringify(f.file), keep: !f.file.manifest.total });
             const r = await fetch(req.url, { method: req.method, headers: req.headers, body: req.body });
-            if (!r.ok) throw new Error('HTTP ' + r.status);
+            if (!r.ok && !(!f.file.manifest.total && U().keptExisting(r.status, await r.text()))) throw new Error('HTTP ' + r.status);
             sent[path] = f.hash; sentGen[path] = Date.parse(f.file.generatedAt); ok++;
           } catch (e) { failed++; lastErr = day + ': ' + (e && e.message || e); }
         }
@@ -101,7 +105,8 @@
       if (cfg().silosStatusPath) {
         const body = silosStatus(data, new Date(now).toISOString());
         const h = hashText(JSON.stringify(Object.assign({}, body, { exportedAt: '' })));
-        if (ls.get(SILOS_SENT, null) !== h) {
+        // telemóvel sem nenhum movimento de silo (novo ou com os dados apagados): não apaga o stock enviado por outro
+        if (body.events.length && ls.get(SILOS_SENT, null) !== h) {
           try {
             const req = U().buildUploadRequest({ accessToken: tok, path: cfg().silosStatusPath, content: JSON.stringify(body) });
             const r = await fetch(req.url, { method: req.method, headers: req.headers, body: req.body });
@@ -114,7 +119,8 @@
     ls.set(SENT, sent); ls.set(GEN, sentGen);
     const t0 = new Date().toISOString();
     ls.set(STATUS, { lastTryAt: t0, lastOkAt: failed ? (prev.lastOkAt || null) : t0, sentNow: ok, failed, lastError: failed ? lastErr : null, undated });
-    busy = false;
+    busy = false; tried = true;
+    if (ctx.onDone) { try { ctx.onDone(); } catch (e) { console.warn('recSync', e); } }
     if (again) { again = false; schedule(); }
     return { ok, failed, lastErr };
   }
@@ -136,6 +142,7 @@
     if (!signedIn()) return { kind: 'off' };
     const st = status();
     if (st.failed) return { kind: 'failed', error: st.lastError || '' };
+    if (!tried) return null;   // ao abrir, o envio automático corre primeiro; só avisa se não resolver
     const yd = new Date(Date.now() - 24 * 3600000);
     const day = L().shiftOf(L().today(yd), L().nowTime(yd)).date;
     if (!ls.get(SENT, {})[R().dayPath(cfg().recordsDir, day)]) return { kind: 'unsent', day };
@@ -144,6 +151,7 @@
   function setContext(c) { ctx = Object.assign({}, ctx, c || {}); }
   if (root.document) {
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') schedule(); });
+    if (root.addEventListener) root.addEventListener('online', schedule);   // a rede voltou: envia o que ficou pendente
     setInterval(schedule, 15 * 60000);
   }
   root.RecSync = { configured, signedIn, signIn, signOut, handleReturn, schedule, sync, status, issue, setContext, silosStatus };
