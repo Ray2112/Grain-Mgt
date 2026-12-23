@@ -42,5 +42,9 @@ const h = b => crypto.createHash('sha256').update(b).digest();
     { monitor: [{ seq: 1, uid: 'old' }], events: [{ seq: 9, uid: 'e' }], settings: [{ key: 'main', value: { deviceId: 'velho', silos: ['S01'] } }, { key: 'archive', value: { week: 'W' } }] }, { stores: ['monitor', 'events'], settings: 'settings', keyOf: () => 'seq' });
   assert.deepStrictEqual(R.monitor.map(r => r.seq + r.uid), ['1old', '2loc']); assert.strictEqual(R.events.length, 1);
   assert.deepStrictEqual(R.settings[0].value, { deviceId: 'novo', silos: ['S01'], rolePins: { chief: 'p' } }); assert.strictEqual(R.settings.length, 2);
+  // 23-12-2026: a cópia tem de ser aceite com todos os tipos de registo que a app grava (a lista fixa recusava a reposição)
+  const L = require('../js/logic.js'), maintK = require('../js/maint.js').KINDS, fsscK = require('../js/fssc.js').KINDS;
+  const bk = { app: 'moagem-app', format: 4, lots: [], events: [], settings: [], maint: maintK.concat('shiftIn', 'shiftOut', 'dryIn', 'dryOut').map((k, i) => ({ uid: 'm' + i, kind: k })), fssc: fsscK.concat('cleanCount').map((k, i) => ({ uid: 'f' + i, kind: k })) };
+  assert.ok(L.validBackup(bk)); assert.ok(!L.validBackup(Object.assign({}, bk, { fssc: [{ uid: 'x', kind: '<img>' }] }))); assert.ok(!L.validBackup(Object.assign({}, bk, { maint: [{ uid: 'x' }] })));
   console.log('OK — cópia semanal, limpeza e reposição');
 })().catch(e => { console.error(e); process.exit(1); });
